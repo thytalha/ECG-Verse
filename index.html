@@ -306,6 +306,17 @@ section[id], aside[id]{scroll-margin-top:16px}
 </header>
 
 <div id="startView">
+<section class="panel usearch" aria-label="Search everything">
+<h2 class="usearch-h">Search any topic, finding or abbreviation</h2>
+<div class="usearch-box">
+<div class="usearch-row">
+<input type="search" id="search" placeholder="Search everything… try AF, MI, WPW, BBB, heart block, flutter" aria-label="Search everything — rhythms, chapters, cases, practice ECGs, findings and abbreviations" autocomplete="off"/>
+<button type="button" id="searchGo">Search</button>
+</div>
+<div class="suggest" id="suggest" role="listbox" aria-label="Search suggestions" hidden></div>
+</div>
+<div id="searchResults" aria-live="polite"></div>
+</section>
 <div class="panel heartstage" id="heartPanel">
 <h2>Inside the heart — electrical activation</h2>
 <div class="heartbox">
@@ -389,6 +400,20 @@ section[id], aside[id]{scroll-margin-top:16px}
 </div>
 </div>
 
+</main>
+
+<!-- FACTS -->
+<aside class="panel sideR" id="topicPanel">
+<h2>Study this topic — <span id="topicName">Normal Sinus Rhythm</span></h2>
+<nav class="topic-contents" aria-label="Topic contents"><span>Contents</span><a href="#topic-what">What it is</a><a href="#topic-findings">ECG findings</a><a href="#topic-details">Details</a><a href="#topic-key">Key points</a></nav>
+<section class="topic-sec" id="topic-what"><h3><span class="n">1</span>What it is</h3><p id="whyTxt"></p></section>
+<section class="topic-sec" id="topic-findings"><h3><span class="n">2</span>ECG findings</h3><div id="facts"></div></section>
+<section class="topic-sec" id="topic-details"><h3><span class="n">3</span>Details</h3><div style="overflow-x:auto"><table id="factTable"></table></div></section>
+<section class="topic-sec" id="topic-key"><h3><span class="n">4</span>Key points</h3><div id="keyPoints"></div><h4 style="margin:12px 0 6px">Exam trap</h4><p id="trapTxt" class="note"></p></section>
+</aside>
+</div>
+
+
 </div>
 <script>
 /* ============ DATA ============ */
@@ -397,7 +422,10 @@ function R(id,name,cat,lv,rate,p,pr,qrs,qtc,look,why,trap,abn,P){return{id:id,na
 var D={pAmp:.16,pr:160,qrsW:90,rAmp:1.05,tAmp:.28,tW:90,st:0,uAmp:0,qt:400};
 function mk(o){var x={},k;for(k in D)x[k]=D[k];for(k in o)x[k]=o[k];return x}
 var RHYTHMS=[
-R('nsr','Normal Sinus Rhythm','Sinus',1,'72 /min','Present, upright in II, one before every QRS','160 ms','90 ms','416 ms',['Regular rhythm, P before every QRS, constant PR','Rate 60–100, normal axis, narrow QRS','Normal ST segment and upright T in most leads'],'SA node fires regularly and every impulse conducts 1:1 through the AV node and bundles.','Calling sinus rhythm "regular" when the R–R varies with breathing — that is sinus arrhythmia, also normal.','',mk({pr:160,qrsW:90,qt:380})),];
+R('nsr','Normal Sinus Rhythm','Sinus',1,'72 /min','Present, upright in II, one before every QRS','160 ms','90 ms','416 ms',['Regular rhythm, P before every QRS, constant PR','Rate 60–100, normal axis, narrow QRS','Normal ST segment and upright T in most leads'],'SA node fires regularly and every impulse conducts 1:1 through the AV node and bundles.','Calling sinus rhythm "regular" when the R–R varies with breathing — that is sinus arrhythmia, also normal.','',mk({pr:160,qrsW:90,qt:380})),
+R('sbrady','Sinus Bradycardia','Sinus',1,'45 /min','Present, normal, 1:1 with QRS','170 ms','90 ms','407 ms',['Sinus P waves but rate <60/min','Every P followed by a narrow QRS','Often normal in athletes and during sleep'],'Slow SA-node firing — vagal tone, beta-blockers, hypothyroidism, or sinus node disease.','Treating a fit, asymptomatic athlete. Treat only if symptomatic (hypotension, syncope, chest pain).','Rate',mk({pr:170,qrsW:90,qt:470})),
+R('stach','Sinus Tachycardia','Sinus',1,'125 /min','Present, may merge into preceding T','150 ms','88 ms','404 ms',['Sinus P before every QRS, rate >100/min','Gradual warm-up and cool-down','Look for the cause: pain, fever, sepsis, PE, blood loss'],'SA node speeds up in response to a physiological demand or illness.','Giving rate-control drugs before finding the cause — sinus tach is a sign, not the disease.','Rate',mk({pr:150,qrsW:88,qt:280})),
+R('sarr','Sinus Arrhythmia','Sinus',2,'68 /min (varies)','Present, normal, 1:1','160 ms','90 ms','405 ms',['R–R interval varies phasic with breathing','P morphology constant, PR constant','Common and normal in young people'],'Respiratory variation in vagal tone speeds and slows the SA node.','Mistaking it for AF — here P waves are present and identical, and variation is gradual.','R–R',mk({sarr:1,pr:160,qrsW:90,qt:380})),];
 var byId={}; RHYTHMS.forEach(function(r){byId[r.id]=r});
 /* Repair 8 entries (hypok, hyperca, hypoca, longqt, shortqt, takotsubo, digoxin, cerebralt) that were authored with one extra headline string, which shifted every later field by one place: look held the headline, why held the findings array, trap the explanation, abn the exam trap, and P the marker name — and the real waveform params were dropped. Shift the fields back so search, the library, topic pages and flashcards all read the right values. */
 RHYTHMS.forEach(function(r){
@@ -751,6 +779,75 @@ function loop(ts){
   }
   requestAnimationFrame(loop);
 }
+
+/* ============ UI BUILD ============ */
+var SYNONYMS={af:['atrial fibrillation'],afib:['atrial fibrillation'],mi:['myocardial infarction','infarct','stemi','nstemi'],wpw:['wolff-parkinson-white','wolff','pre-excitation','delta wave'],bbb:['bundle branch block'],lbbb:['left bundle branch block'],rbbb:['right bundle branch block'],'heart block':['av block','atrioventricular'],chb:['complete heart block'],svt:['supraventricular tachycardia'],vt:['ventricular tachycardia'],vf:['ventricular fibrillation'],flutter:['atrial flutter'],stemi:['myocardial infarction','st elevation'],nstemi:['myocardial infarction']};
+function rhythmMatches(r,q){
+  var looks=Array.isArray(r.look)?r.look:(r.look?[String(r.look)]:[]);
+  var whys=Array.isArray(r.why)?r.why.join(' '):(r.why||'');
+  var hay=(r.name+' '+r.cat+' '+looks.join(' ')+' '+whys+' '+(r.trap||'')).toLowerCase();
+  if(hay.indexOf(q)>=0)return true;
+  var terms=[], keys=Object.keys(SYNONYMS);
+  for(var i=0;i<keys.length;i++){var k=keys[i]; if(q===k||q.indexOf(k)>=0||q.split(/\s+/).indexOf(k)>=0){terms=terms.concat(SYNONYMS[k]);}}
+  for(var t=0;t<terms.length;t++){if(hay.indexOf(terms[t])>=0)return true;}
+  var words=q.split(/\s+/).filter(function(w){return w.length>0});
+  if(words.length>1 && words.every(function(w){return hay.indexOf(w)>=0}))return true;
+  return false;
+}
+function renderList(){
+  var q=(document.getElementById('search').value||'').toLowerCase().trim(), box=document.getElementById('rlist');if(!box)return;box.innerHTML='';var cats={},count=0;
+  RHYTHMS.forEach(function(r){if(q&&!rhythmMatches(r,q))return;cats[r.cat]=cats[r.cat]||[];cats[r.cat].push(r);count++});
+  Object.keys(cats).forEach(function(c){var h=document.createElement('div');h.className='cat';h.textContent=c;box.appendChild(h);
+    cats[c].forEach(function(r){var b=document.createElement('button');if(r.id===cur.id)b.className='on';b.innerHTML='<span>'+r.name+'</span>';b.onclick=function(){select(r.id)};box.appendChild(b)})});
+  if(count===0){var n=document.createElement('div');n.className='nores';n.textContent='No topic matches \u201C'+q+'\u201D. Try an abbreviation — AF, MI, WPW, BBB — or a partial word like \u201Cflutter\u201D or \u201Cblock\u201D.';box.appendChild(n);}
+  var rcEl=document.getElementById('rcount');if(rcEl)rcEl.textContent=count+' rhythms';
+}
+document.getElementById('search').addEventListener('input',renderList);
+var leadBar=document.getElementById('leadBar'), leadBtns={};
+LEADKEYS.forEach(function(k){var b=document.createElement('button');b.textContent=k;b.className=(k.charAt(0)==='V')?'chest':'limb';leadBtns[k]=b;if(k===lead)b.className='on';b.onclick=function(){lead=k;captured=null;traceBuf=[];traceBufNSR=[]; /* clear the trace buffer: the new lead must never display samples generated for the previous lead */leadBar.querySelectorAll('button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');document.getElementById('leadNote').innerHTML='<b>'+LEADS[k].n+'</b> — '+LEADS[k].d;markTlCells();drawBeat();if(!playing)drawScrolling()};leadBar.appendChild(b)});
+document.getElementById('leadNote').innerHTML='<b>'+LEADS[lead].n+'</b> — '+LEADS[lead].d;
+document.getElementById('torsoDots').innerHTML='Selected lead: <b id="torsoLead">II</b> — limb leads form Einthoven\u2019s triangle (RA–LA–LL); chest leads V1 → V6 sweep across the precordium from right sternum to mid-axillary line.';
+
+function select(id){cur=byId[id];traceBuf=[];traceBufNSR=[];captured=null;anatSel=null;calA=.24;calB=.35;var aiBox=document.getElementById('anatInfo');if(aiBox){aiBox.className='anatinfo';aiBox.innerHTML='';}document.querySelectorAll('.anatbar button').forEach(function(b){b.classList.remove('on')});var mpR=document.getElementById('mpRhythm');if(mpR)mpR.textContent=cur.name;var mpRes=document.getElementById('mpResult');if(mpRes)mpRes.innerHTML='';renderList();
+  document.getElementById('nowTitle').textContent=cur.name;
+  document.getElementById('nowSub').innerHTML='<span class="tag">'+cur.cat+'</span><span class="tag">Lead '+lead+'</span>';
+  document.getElementById('torsoLead').textContent=lead;
+  var rrMsV=Math.round(rrBase(cur)*1000), qtMsV=(cur.P.flat||cur.P.vf||cur.P.tors)?null:(cur.P.qt||null), qtcV=qtMsV?qtcCalc(qtMsV,rrMsV):null;
+  var V=[['Rate',cur.rate,'Rate'],['P wave',cur.p,'P wave'],['PR interval',cur.pr,'PR'],['QRS width',cur.qrs,'QRS'],['QT interval',qtMsV?(qtMsV+' ms'):'—','QT'],['R–R interval',rrMsV+' ms','R–R'],['QTc ('+qtcName()+')',qtcV?(qtcV+' ms'):cur.qtc,'QT']];
+  document.getElementById('vitals').innerHTML=V.map(function(v){return '<div class="vital'+(cur.abn===v[2]?' abn':'')+(String(v[1]).length>20?' long':'')+'"><span>'+v[0]+'</span><b>'+v[1]+'</b></div>'}).join('');
+  document.getElementById('facts').innerHTML='<ul>'+cur.look.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul>';
+  document.getElementById('whyTxt').textContent=cur.why;
+  var lc=document.getElementById('lvhCalc'); if(lc){ if(cur.P.lv){ var sMin=1e9,rMax=-1e9; for(var sm=-200;sm<=300;sm+=4){ var vv1=beatV(cur,'V1',sm/1000); if(vv1<sMin)sMin=vv1; var vv5=beatV(cur,'V5',sm/1000); if(vv5>rMax)rMax=vv5; } var sMm=Math.round(-sMin*10), rMm=Math.round(rMax*10), sumMm=sMm+rMm; lc.hidden=false; lc.innerHTML='<b>Sokolow–Lyon voltage (measured on this trace):</b> S(V1) '+sMm+' mm + R(V5) '+rMm+' mm = <b>'+sumMm+' mm</b> — '+(sumMm>35?'exceeds the 35 mm criterion for LVH.':'below the 35 mm Sokolow–Lyon threshold on this example.'); } else lc.hidden=true; }
+  var kp=document.getElementById('keyPoints');if(kp)kp.innerHTML='<ul><li><b>Rate:</b> '+cur.rate+' &nbsp;·&nbsp; <b>PR:</b> '+cur.pr+' &nbsp;·&nbsp; <b>QRS:</b> '+cur.qrs+' &nbsp;·&nbsp; <b>QTc:</b> '+cur.qtc+'</li><li><b>Marker to spot:</b> '+(cur.abn?cur.abn+' — highlighted in red on the trace and in the tables':'None — this is a normal trace')+'</li><li><b>Category:</b> '+cur.cat+'</li></ul>';
+  var tn=document.getElementById('topicName');if(tn)tn.textContent=cur.name;
+  document.getElementById('trapTxt').textContent=cur.trap;
+  document.getElementById('heartExplain').textContent=cur.why;
+  var rows=[['P wave',cur.p,'P wave'],['PR interval',cur.pr,'PR'],['PR segment','From end of P to start of QRS — isoelectric normally; depressed in pericarditis','PR'],['QRS duration',cur.qrs,'QRS'],['Q / R / S','Q = first negative, R = first positive, S = negative after R','QRS'],['ST segment',cur.P.stTerr?'Territorial ST shift — see trace':(cur.P.st?'Shifted — see trace':'Isoelectric'),'ST'],['J point','Junction of QRS end and ST start — where ST deviation is measured','J point'],['T wave','Ventricular repolarisation — peaked in ↑K, inverted in ischaemia/Wellens','T wave'],['U wave',cur.P.uAmp?'Present — prominent (hypokalaemia)':'Not normally visible','U wave'],['QT / QTc',cur.qtc,'QT'],['R–R interval',Math.round(rrBase(cur)*1000)+' ms','R–R']];
+  document.getElementById('factTable').innerHTML='<tr><th>Feature</th><th>This rhythm</th></tr>'+rows.map(function(r){return '<tr'+(cur.abn===r[2]?' class="abn"':'')+'><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>'}).join('');
+  document.getElementById('measureTable').innerHTML='<tr><th>Marker</th><th>Measurement</th><th>Normal</th></tr>'+
+   [['P wave',cur.p,'<120 ms, <2.5 mm'],['PR interval',cur.pr,'120–200 ms'],['QRS duration',cur.qrs,'<120 ms'],['QTc',cur.qtc,'<450 ms (M) / <470 ms (F)'],['R–R interval',Math.round(rrBase(cur)*1000)+' ms','600–1000 ms'],['ST deviation (this lead)',((leadMod(cur,lead).st||0)).toFixed(1)+' mm','0 mm (±1)'],['Abnormal marker highlighted',cur.abn||'None — normal trace','—']].map(function(r){return '<tr'+(cur.abn&&r[0].indexOf(cur.abn)>=0?' class="abn"':'')+'><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>'}).join('');
+  document.getElementById('compareNote').innerHTML='<b>QRS difference:</b> Normal QRS is '+byId.nsr.qrs+' wide; '+cur.name+' QRS is '+cur.qrs+'. '+(cur.abn==='QRS'?'The widened / abnormal QRS is the key abnormality here — compare the bottom trace\u2019s QRS width and T direction with the narrow normal complex above.':'Morphology is broadly similar — the difference in this rhythm lies in '+(cur.abn||'rate/rhythm')+'.');
+  var es=document.getElementById('ecgSummary');if(es)es.textContent='Now showing: '+cur.name+'. Rate '+cur.rate+'. P wave: '+cur.p+'. PR interval: '+cur.pr+'. QRS: '+cur.qrs+'. QTc: '+cur.qtc+'. Key signs: '+cur.look.join('; ');
+  var ftn=document.getElementById('frozenTopicName');if(ftn)ftn.textContent=cur.name;
+  var fnote=document.getElementById('freezeNote');
+  if(fnote){
+    if(cur.P.vf||cur.P.flat||cur.P.tors){
+      fnote.innerHTML='<b>Frozen beat — '+cur.name+'</b> · Lead '+lead+'. This topic has no single organised beat: the diagram below shows this topic\u2019s own waveform, so there are no P wave, QRS, PR or QT measurements to label — and none are invented for it. The calipers still work on the trace.';
+    } else {
+      fnote.innerHTML='<b>Frozen beat — '+cur.name+'</b> · Lead '+lead+'. Drawn from this topic\u2019s own waveform, with this topic\u2019s own measurements: <b>R\u2013R '+Math.round(rrBase(cur)*1000)+' ms</b> · <b>QRS '+cur.qrs+'</b> · <b>PR '+cur.pr+'</b> · <b>QTc '+cur.qtc+'</b>.';
+    }
+  }
+  drawBeat();refreshBookmark();
+}
+document.getElementById('btnPlay').onclick=function(){playing=!playing;this.textContent=playing?'⏸ Pause':'▶ Play';if(!playing)lastTs=null};
+document.getElementById('speed').onchange=function(){speed=parseFloat(this.value)};
+var qfEl=document.getElementById('qtcFormula'); if(qfEl)qfEl.onchange=function(){QTC_MODE=this.value; select(cur.id); drawBeat();};
+document.getElementById('paper').onchange=function(){paper=parseInt(this.value);document.getElementById('calNote').textContent=paper===50?'At 50 mm/s: 1 small square = 1 mm = 20 ms · 1 large square = 5 mm = 100 ms. Time intervals halve on screen — the trace runs twice as wide.':'At 25 mm/s: 1 small square = 1 mm = 40 ms · 1 large square = 5 mm = 200 ms.';drawBeat();if(!playing)drawScrolling()};
+document.getElementById('btnCompare').onclick=function(){compare=!compare;document.getElementById('compareWrap').classList.toggle('show',compare);this.classList.toggle('on',compare)};
+document.getElementById('btnFreeze').onclick=function(){playing=false;document.getElementById('btnPlay').textContent='▶ Play';var ok=captureBeat();
+  document.getElementById('freezeNote').innerHTML=ok?'<b style="color:var(--good)">Captured live:</b> this is the actual beat that was on the monitor in lead '+lead+' — captured from the scrolling trace, baseline wander included. Drag the calipers across it.':'Showing a representative beat for this rhythm — press ▶ Play for a few seconds, then Freeze, to capture the actual beat off the monitor.';
+  drawBeat();document.getElementById('ecgBeat').scrollIntoView({behavior:'smooth',block:'center'})};
+['mkWaves','mkIntervals','mkSeg','mkCal'].forEach(function(id){document.getElementById(id).addEventListener('change',drawBeat)});
 
 /* ============ FULL 12-LEAD GRID ============ */
 var tlCells={}, tlTimer=null;
