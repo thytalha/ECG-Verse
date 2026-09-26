@@ -341,6 +341,443 @@ section[id], aside[id]{scroll-margin-top:16px}
 </div>
 </div>
 
+<div id="studyView" class="view-collapsed" aria-hidden="true">
+<div class="backbar"><button type="button" data-goto="home">← Back to search</button></div>
+
+
+<div class="layout">
+<!-- LIBRARY -->
+
+
+<!-- MAIN -->
+<main>
+<div class="panel" id="viewerPanel">
+<h2 id="nowTitle">Normal Sinus Rhythm</h2>
+<div class="small" id="nowSub"></div>
+<div class="sr-only" id="ecgSummary" aria-live="polite"></div>
+<div class="leads" id="leadBar" role="group" aria-label="Lead selector"></div>
+<p class="note" id="leadNote"></p>
+<canvas class="ecg" id="ecgMain" height="240" aria-label="Live scrolling ECG trace"></canvas>
+<div class="controls">
+<button id="btnPlay">⏸ Pause</button>
+<label class="sans" style="font-size:13px">Speed
+<select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1× (25 mm/s)</option><option value="2">2×</option><option value="4">4×</option></select></label>
+<label class="sans" style="font-size:13px">Paper
+<select id="paper"><option value="25" selected>25 mm/s</option><option value="50">50 mm/s</option></select></label>
+<label class="sans" style="font-size:13px">QTc <select id="qtcFormula" aria-label="QTc correction formula"><option value="bazett" selected>Bazett</option><option value="fridericia">Fridericia</option></select></label>
+<button id="btnCompare">⇄ Compare with Normal Sinus</button>
+<button id="btnTwelve">▦ Full 12-lead view</button>
+<button id="btnFreeze" hidden>❄ Freeze beat &amp; measure</button>
+<button id="btnBookmark" hidden>☆ Bookmark difficult rhythm</button>
+<span class="phase" id="hrRead"></span>
 </div>
+<div class="vitals" id="vitals"></div>
+<p class="note" id="lvhCalc" hidden></p>
+<p class="small">QT is measured from QRS onset to the end of the T wave. A prominent U wave is <b>not</b> included in the QT — with a U wave, report the QU separately. QTc formula (Bazett / Fridericia) is selectable above; Bazett overcorrects at fast rates and undercorrects at slow rates.</p>
+<div class="compareWrap" id="compareWrap">
+<h3>Compare — Normal Sinus Rhythm (top) vs selected (bottom)</h3>
+<canvas class="ecg" id="ecgA" height="150" aria-label="Comparison tracing — Normal Sinus Rhythm"></canvas>
+<canvas class="ecg" id="ecgB" height="150" style="margin-top:8px" aria-label="Comparison tracing — the selected rhythm"></canvas>
+<p class="note" id="compareNote"></p>
+</div>
+<div class="tlwrap" id="tlWrap">
+<h3>Full 12-lead ECG — standard 3×4 layout, all twelve leads, same beats</h3>
+<div class="tlhead"><span class="calbadge"><span class="calpulse" aria-hidden="true"></span> Calibration pulse: 1 mV = 10 mm</span><span class="calbadge" id="tlCalInfo">25 mm/s · 10 mm/mV · small square 1 mm = 40 ms · large square 5 mm = 200 ms</span><label class="sans" style="font-size:13px;font-weight:700">Rhythm strip <select id="tlDur" aria-label="Rhythm strip duration"><option value="2.5" selected>2.5 s per lead</option><option value="10">10-second strip</option></select></label></div>
+<div class="tlgrid" id="tlGrid"></div>
+<div class="tlstrip"><span>II — long rhythm strip</span><canvas id="tlStripCv" height="92" aria-label="Long lead II rhythm strip"></canvas></div>
+<p class="small">Every lead is drawn live from the same simulated cardiac cycles. Tap any lead to examine it in the main viewer above. <b>Please note:</b> this 12-lead panel is a <b>simplified illustrative simulation</b> — the leads are generated from a shared electrical vector model with lead-specific templates so that axis, R-wave progression and Einthoven relationships behave correctly, but it is <b>not</b> a realistic diagnostic 12-lead ECG and must not be used as an examination reference.</p>
+</div>
+</div>
+
+</div>
+<script>
+/* ============ DATA ============ */
+/* p: params — pAmp(mV) pr(ms) qrs(ms) rAmp tAmp tW st(mm shift) uAmp qt(ms) delta spike saw fib */
+function R(id,name,cat,lv,rate,p,pr,qrs,qtc,look,why,trap,abn,P){return{id:id,name:name,cat:cat,lv:lv,rate:rate,p:p,pr:pr,qrs:qrs,qtc:qtc,look:look,why:why,trap:trap,abn:abn,P:P||{}}}
+var D={pAmp:.16,pr:160,qrsW:90,rAmp:1.05,tAmp:.28,tW:90,st:0,uAmp:0,qt:400};
+function mk(o){var x={},k;for(k in D)x[k]=D[k];for(k in o)x[k]=o[k];return x}
+var RHYTHMS=[
+R('nsr','Normal Sinus Rhythm','Sinus',1,'72 /min','Present, upright in II, one before every QRS','160 ms','90 ms','416 ms',['Regular rhythm, P before every QRS, constant PR','Rate 60–100, normal axis, narrow QRS','Normal ST segment and upright T in most leads'],'SA node fires regularly and every impulse conducts 1:1 through the AV node and bundles.','Calling sinus rhythm "regular" when the R–R varies with breathing — that is sinus arrhythmia, also normal.','',mk({pr:160,qrsW:90,qt:380})),];
+var byId={}; RHYTHMS.forEach(function(r){byId[r.id]=r});
+/* Repair 8 entries (hypok, hyperca, hypoca, longqt, shortqt, takotsubo, digoxin, cerebralt) that were authored with one extra headline string, which shifted every later field by one place: look held the headline, why held the findings array, trap the explanation, abn the exam trap, and P the marker name — and the real waveform params were dropped. Shift the fields back so search, the library, topic pages and flashcards all read the right values. */
+RHYTHMS.forEach(function(r){
+  if(typeof r.look==='string'){
+    var headline=r.look, findings=Array.isArray(r.why)?r.why.slice():[], whyTxt=r.trap, trapTxt=r.abn, marker=r.P;
+    if(headline&&findings.indexOf(headline)<0)findings.unshift(headline);
+    r.look=findings;
+    r.why=typeof whyTxt==='string'?whyTxt:'';
+    r.trap=typeof trapTxt==='string'?trapTxt:'';
+    r.abn=typeof marker==='string'?marker:'';
+    r.P={};
+  }
+});
+var LEADS={
+I:{n:'Lead I — lateral (LA − RA)',d:'Looks at the heart from the left arm. Lateral wall. Normally upright. Inverted everything in I = dextrocardia or arm leads swapped.'},
+II:{n:'Lead II — inferior (LL − RA)',d:'The rhythm lead: best P waves, follows the heart\u2019s normal axis. Use it to judge rhythm, PR and P morphology.'},
+III:{n:'Lead III — inferior (LL − LA)',d:'Inferior wall with II and aVF. In inferior STEMI, elevation III > II points to the RCA.'},
+aVR:{n:'aVR — right shoulder view',d:'Normally negative (P, QRS, T inverted) — it looks into the cavity. Positive aVR suggests dextrocardia, lead reversal, or diffuse ischaemia if ST-elevated.'},
+aVL:{n:'aVL — high lateral',d:'High lateral wall (circumflex). The key reciprocal lead in inferior STEMI — depression here supports the diagnosis.'},
+aVF:{n:'aVF — inferior (foot)',d:'Inferior wall with II and III, and one half of the axis quadrant method (with lead I).'},
+V1:{n:'V1 — septal / right heart',d:'Best for bundle branch blocks (rSR′ = RBBB, QS = LBBB), Brugada, flutter waves and RVH (dominant R).'},
+V2:{n:'V2 — septal / anterior',d:'Anterior-septal wall (LAD). Wellens and Brugada changes show here; STEMI criteria use higher thresholds in V2–V3.'},
+V3:{n:'V3 — anterior',d:'Anterior wall; the normal R-wave transition zone (R = S around V3–V4). de Winter changes are often tallest here.'},
+V4:{n:'V4 — anterior (apex)',d:'Anterior/apical wall (LAD). Placed 5th ICS mid-clavicular — misplacement is the commonest cause of "poor R progression".'},
+V5:{n:'V5 — lateral',d:'Lateral wall; used in LVH voltage (S V1 + R V5) and lateral strain/STEMI patterns.'},
+V6:{n:'V6 — lateral',d:'Lateral wall. Wide slurred S = RBBB; broad monophasic R = LBBB; strain pattern of LVH shows here.'}};
+var LEADKEYS=['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'];
+
+/* ============ STATE ============ */
+var cur=byId.nsr, lead='II', playing=true, speed=1, paper=25, compare=false, calA=.24, calB=.35;
+var simT=0, lastTs=null;
+var QTC_MODE='bazett';
+function qtcCalc(qtMs,rrMs){ if(!(qtMs>0)||!(rrMs>0))return null; var rrS=rrMs/1000; return Math.round(QTC_MODE==='fridericia' ? qtMs/Math.cbrt(rrS) : qtMs/Math.sqrt(rrS)); }
+function qtcName(){ return QTC_MODE==='fridericia'?'Fridericia':'Bazett'; }
+
+/* ============ WAVEFORM ENGINE ============ */
+function g(x,mu,sig,amp){var d=(x-mu)/sig;return amp*Math.exp(-d*d)}
+/* ============ SHARED VECTOR MODEL ============
+   All 12 leads are projections of ONE electrical event. Limb leads project the
+   frontal-plane P / QRS / T vectors onto each lead's fixed angle, so Einthoven's
+   law (II = I + III) and the augmented-lead relationships hold automatically,
+   and the axis parameter genuinely rotates the QRS (and T) vectors — LAFB and
+   LPFB are simply axis values, and they draw correctly in every limb lead.
+   Precordial leads use position templates: R grows and S shrinks V1→V6 (normal
+   R-wave progression), a small septal q appears in V5–V6, and the LVH lv
+   parameter raises precordial/lateral voltages and adds lateral strain. */
+var LEAD_ANGLE={I:0,II:60,III:120,aVR:-150,aVL:-30,aVF:90};
+var REV_ANGLE={I:180,II:120,III:60,aVR:-30,aVL:-150,aVF:90}; /* arm-electrode reversal & dextrocardia mirror the limb leads: I inverts, II<->III, aVR<->aVL */
+var PREC_R=[0.25,0.42,0.58,0.78,0.92,1.0], PREC_S=[1.0,0.85,0.6,0.34,0.17,0.08];
+function leadProj(r,ld){
+  var axis=(r.P.axis!=null?r.P.axis:60);
+  if(LEAD_ANGLE[ld]!=null){
+    var ang=((r.P.rev||r.P.dextro)?REV_ANGLE[ld]:LEAD_ANGLE[ld])*Math.PI/180;
+    function proj(va){return Math.cos(ang-va*Math.PI/180)}
+    var sc=(ld==='aVR')?0.7:((ld==='aVL'||ld==='aVF')?0.9:1);
+    return {limb:true,p:proj(55)*sc,qrs:proj(axis)*sc,t:proj(axis-15)*sc,rf:1,sf:0.3,idx:-1};
+  }
+  var idx=LEADKEYS.indexOf(ld)-6, rf=PREC_R[idx], sf=PREC_S[idx];
+  if(r.P.dextro){rf=PREC_R[5-idx];sf=PREC_S[5-idx]} /* reverse R-wave progression */
+  if(r.P.rv){ if(idx===0){rf=1.3;sf=0.12} else rf*=0.65 } /* dominant R in V1 */
+  if(r.P.lv)rf*=1.3; /* LVH: genuinely taller precordial R waves */
+  return {limb:false,p:0.3+0.35*rf,qrs:1,t:0.45+0.55*rf,rf:rf,sf:sf,idx:idx};
+}
+function leadMod(r,ld){
+  var m={amp:1,st:r.P.st||0,tScale:1,tBoost:1,invert:1,prAmp:0};
+  var terr=r.P.stTerr;
+  if(terr){var map={ant:{V1:1.6,V2:2.6,V3:3,V4:2.6,V5:1,V6:.6,I:.8,aVL:1,II:-.8,III:-1,aVF:-.9,aVR:-.4},
+    inf:{II:2.2,III:3,aVF:2.6,I:-1.2,aVL:-1.6,V1:.2,V2:-.4,V3:-.3,V4:.2,V5:.4,V6:.4,aVR:-.5},
+    lat:{I:2.2,aVL:2.6,V5:2.4,V6:2.2,II:-.8,III:-1.2,aVF:-.8,V1:.2,V2:.3,V3:.6,V4:1.2,aVR:-.6},
+    antlat:{V1:1.2,V2:2.2,V3:2.6,V4:2.6,V5:2.2,V6:1.8,I:1.8,aVL:2.2,II:-.8,III:-1,aVF:-.9,aVR:-.4},
+    avr:{V1:2,V2:2.4,aVR:1.8,V3:1,V4:.6,V5:.4,V6:.3,I:-.8,aVL:-1,II:-1,III:-1.2,aVF:-1}};
+    m.st=(map[terr][ld]!=null?map[terr][ld]:0);
+    if(m.st>=1.5)m.tBoost=1.6; /* hyperacute T in the infarct territory */
+    if(m.st<=-0.8)m.tBoost=0.8;}
+  if(r.id==='pericard'||r.P.diffuseST){m.st=(ld==='aVR')?-0.8:((ld==='V1')?-0.4:(r.P.diffuseST?2.1:1.2)); m.prAmp=(ld==='aVR')?0.08:-0.07; m.concave=1} /* PR elevation in aVR, PR depression elsewhere, reciprocal ST depression aVR/V1 */
+  if(r.id==='nstemi'){m.st=(ld==='aVR')?0.5:-1.4}
+  if(r.P.dewinter){ if(['V2','V3','V4','V5','V6'].indexOf(ld)>=0){m.dewinter=1;m.st=-1.2;m.tBoost=2.0;m.tWide=1.15} else {m.st=-0.3} } /* upsloping J-point depression + tall broad symmetrical T, V2-V6 */
+  if(r.P.brug){ if(ld==='V1'||ld==='V2'){m.cove=1;m.tScale=-1} else if(ld==='V3'){m.cove=0.55;m.tScale=-0.7} else m.st=0.1 } /* Type 1 Brugada: coved STE >=2 mm, downsloping, inverted T, V1-V2 (+/- V3) */
+  if(r.P.sgarb&&(ld==='V5'||ld==='V6'||ld==='I'))m.st=1.6;
+  if(r.P.sgarbCrit===1){ if(['I','aVL','V5','V6'].indexOf(ld)>=0)m.st=1.3 } /* concordant STE >=1 mm where QRS is positive */
+  if(r.P.sgarbCrit===2){ if(['V1','V2','V3'].indexOf(ld)>=0)m.st=-1.3 } /* concordant ST depression >=1 mm where QRS (QS/rS) is negative */
+  if(r.P.sgarbCrit===3){ if(['I','aVL','V5','V6'].indexOf(ld)>=0)m.st=5.2 } /* excessively discordant STE >=5 mm */
+  if(r.P.rbbb){ if(ld==='V1')m.rsr=1; if(ld==='V6'||ld==='I')m.wideS=1; if(['V1','V2','V3'].indexOf(ld)>=0)m.tScale=-1; } /* rsR' V1, broad terminal S in I AND V6, secondary T inversion V1-V3 */
+  if(r.P.lbbb){ if(ld==='V1'||ld==='V2'){m.qs=1;m.tScale=1.5} if(['I','aVL','V5','V6'].indexOf(ld)>=0){m.lbbbLat=1;m.tScale=-1} } /* QS/rS V1-V2 with upright discordant T; broad notched R, no septal q, inverted discordant T laterally */
+  if(r.P.highV12&&(ld==='V1'||ld==='V2'))m.qs=1;
+  if(r.P.lv){ if(['I','aVL','V5','V6'].indexOf(ld)>=0){m.st=-0.9;m.tScale=-1} if(ld==='V1')m.deepS=1.5 } /* LVH strain + deep S V1 + tall R V5-V6 */
+  if(r.P.rv){ if(['V1','V2','V3'].indexOf(ld)>=0)m.tScale=-1.2; if(ld==='V5'||ld==='V6')m.deepS=2.1 } /* RV strain, deep S V5-V6, dominant R V1 */
+  if(r.P.arvc&&(['V1','V2','V3'].indexOf(ld)>=0))m.tScale=-1.3; /* ARVC right-precordial T inversion (epsilon wave drawn in beatV) */
+  if(r.P.s1q3&&ld==='III')m.tScale=-1.3;
+  if(r.id==='peacute'||r.P.s1q3){ if(['V1','V2','V3','V4'].indexOf(ld)>=0)m.tScale=-1.2 } /* PE: right-heart strain T inversion V1-V4 */
+  if(r.P.tako){ if(ld!=='aVR')m.tScale=-1.7 } /* Takotsubo: deep widespread T inversion + long QT */
+  if(r.P.qwave){var qt2=r.P.qTerr, antL=['V1','V2','V3','V4'], latL=['I','aVL','V5','V6'], infL=['II','III','aVF'];
+    if((qt2==='ant'&&antL.indexOf(ld)>=0)||(qt2==='antlat'&&(antL.concat(latL).indexOf(ld)>=0))){m.tScale=-1.5;m.st=Math.max(m.st,0.3)}
+    if(qt2==='inf'&&infL.indexOf(ld)>=0){m.tScale=-1.4;m.st=0.2}}
+  if(r.id==='wellens'&&(ld==='V2'||ld==='V3'))m.tScale=-2.4;
+  if(r.P.wellensA&&(ld==='V2'||ld==='V3'))m.biphasicT=1;
+  return m;
+}
+var FROZEN=false; /* true only while the frozen-beat diagram samples a beat */
+/* voltage (mV) at phase tsec within one beat whose QRS sits at t=0 */
+/* ================= WAVEFORM ENGINE =================
+   Kept separate from the DIAGNOSIS DATABASE above: the database (RHYTHMS)
+   only describes what each ECG must look like (flags, intervals, amplitudes);
+   this engine independently renders that morphology.
+   QRS TEMPLATES (each with its own onset / amplitude / duration / terminal
+   shape — no single generic Gaussian QRS): normal, rS, QS, qR, RS, rSR',
+   notched R, broad monophasic R, wide ventricular, paced.
+   T-WAVE TEMPLATES: normal, hyperacute (tBoost), peaked tented (narrow tW,
+   tall tAmp), deep symmetrical inversion (negative tScale, wide tW), biphasic
+   (Wellens A), flat (small tAmp), discordant (tScale -1 in BBB/pacing),
+   giant negative (cerebral T), broad (wide tW), prominent U (separate uAmp
+   wave after the T — never merged into the QT). */
+function flutterSaw(p){ /* sawtooth: steep downstroke, gradual upstroke — negative in II/III/aVF, sign-flipped positive in V1 */
+  p=((p%1)+1)%1; return p<0.15 ? (0.04-0.20*(p/0.15)) : (-0.16+0.20*((p-0.15)/0.85)); }
+function fibV(ld,t){ /* fibrillatory baseline: amplitude/frequency vary per lead — never the same pattern in every lead */
+  var li=LEADKEYS.indexOf(ld), h1=hash(li*3.7+1), h2=hash(li*9.1+2), a=0.55+0.75*h1, f1=31+14*h2, f2=47+17*h1;
+  return a*(0.045*Math.sin(t*f1+h1*9)+0.038*Math.sin(t*f2+h2*7)+0.026*hash(Math.floor(t*22)+li*13)); }
+function beatV(r,ld,t){
+  var P=r.P,m=leadMod(r,ld),pj=leadProj(r,ld),v=0,pr=P.pr/1000,qrs=P.qrsW/1000;
+  if(P.sineK){ /* severe hyperkalaemia stage 4: no P, QRS merged with T — one broad sine-like complex, no separate T */
+    var sk=pj.limb?pj.qrs:(0.35+0.65*pj.rf);
+    v+=g(t,0.03,0.10,P.rAmp*0.62*sk); v+=g(t,0.21,0.16,P.rAmp*0.55*sk); return v; }
+  var qOn=-qrs*0.5; /* QRS onset — spikes and measurements anchor HERE, not at the QRS centre */
+  if(P.spike){ if(Math.abs(t-(qOn-0.006))<0.0035) v+=2.2; } /* ventricular spike immediately before QRS onset, very narrow */
+  if(P.dualSpike){ if(Math.abs(t+(pr+0.045))<0.0035) v+=1.7; if(Math.abs(t-(qOn-0.006))<0.0035) v+=2.2; } /* AV-sequential: separate atrial spike (before P) and ventricular spike (at QRS onset) */
+  /* ---- P-wave templates: normal / LAE notched+biphasic / RAE peaked / retrograde ---- */
+  if(P.pAmp){
+    if(P.lae&&ld==='V1'){ v+=g(t,-(pr+0.028),0.026,P.pAmp*0.85*pj.p); v+=g(t,-(pr-0.05),0.036,-P.pAmp*1.6); } /* biphasic P in V1, deep prolonged terminal negative */
+    else if(P.lae&&ld==='II'){ v+=g(t,-(pr+0.038),0.030,P.pAmp*1.0*pj.p); v+=g(t,-(pr-0.032),0.030,P.pAmp*1.0*pj.p); } /* notched (double-humped) P in II */
+    else if(P.rae){ var rs=(ld==='II'||ld==='III'||ld==='aVF')?1.3:((ld==='V1')?1.2:0.55); v+=g(t,-(pr+0.005),0.019,P.pAmp*rs); } /* tall PEAKED P inferiorly, tall initial component in V1, small elsewhere */
+    else { var pw=P.pWide?0.055:0.028; v+=g(t,-(pr+0.005)+(pw-0.028)*1.5,pw,P.pAmp*pj.p); }
+  }
+  if(FROZEN&&P.fib) v+=fibV(ld,t);
+  if(FROZEN&&P.saw){ var sw2=flutterSaw(t*5+0.5); if(ld==='V1')sw2*=-1.2; v+=sw2; }
+  if(P.retro) v+=g(t,0.08,0.02,-0.13*Math.max(0.3,Math.abs(pj.p))); /* retrograde P just after the QRS — SVT */
+  if(P.avnrt){ if(ld==='V1')v+=g(t,qrs*0.62,0.011,0.10); if(ld==='II'||ld==='III'||ld==='aVF')v+=g(t,qrs*0.62,0.011,-0.09); } /* AVNRT: pseudo-r' in V1, pseudo-S inferiorly */
+  /* ---- QRS templates ---- */
+  var ra=P.rAmp;
+  if(m.rsr){ /* rSR' — RBBB in V1: small r, dip, tall broad R' (rabbit ears) */
+    v+=g(t,-qrs*0.16,qrs*0.085,ra*.45); v+=g(t,qrs*0.05,qrs*0.07,-ra*.25); v+=g(t,qrs*0.34,qrs*0.115,ra*.82); }
+  else if(m.qs){ /* QS / rS — LBBB in V1-V2: predominantly negative */
+    v+=g(t,-qrs*0.28,qrs*0.09,ra*.14); v+=g(t,qrs*0.07,qrs*0.21,-ra*1.0); v+=g(t,qrs*0.62,qrs*0.14,ra*.15); }
+  else if(!pj.limb){ /* precordial templates: R progression, septal q, lead-specific S */
+    var Rr=ra*pj.rf*(m.bigR||1), Ss=-ra*pj.sf*0.85*(m.deepS||1);
+    if(P.brug&&pj.idx<=2){ v+=g(t,-qrs*0.14,qrs*0.09,Rr*0.5); v+=g(t,qrs*0.30,qrs*0.11,Rr*0.6); } /* Brugada RBBB-like rSR' under the cove */
+    else if(m.lbbbLat){ /* broad NOTCHED monophasic R — LBBB in V5-V6: two humps, NO septal q, no S */
+      v+=g(t,-qrs*0.17,qrs*0.20,Rr*0.88); v+=g(t,qrs*0.23,qrs*0.20,Rr*0.97); v+=g(t,qrs*0.02,qrs*0.07,Rr*0.30); }
+    else {
+      if(P.qwave&&((P.qTerr==='ant'&&pj.idx<=3)||(P.qTerr==='antlat'&&pj.idx<=5))){ v+=g(t,-qrs*0.265,qrs*0.187,-ra*0.8); Rr*=0.45; }
+      if(pj.idx>=4&&!P.lbbb) v+=g(t,-qrs*0.235,qrs*0.094,-ra*0.12); /* normal septal q in V5-V6 — suppressed in LBBB */
+      if(pj.idx<=1) v+=g(t,-qrs*0.17,qrs*0.10,Rr*0.55);
+      v+=g(t,0,qrs*0.10,Rr); v+=g(t,0,qrs*0.187,Rr*0.3); v+=g(t,qrs*0.25,qrs*0.156,Ss);
+      if(m.wideS&&pj.idx===5) v+=g(t,qrs*0.44,qrs*0.21,-ra*0.52); /* RBBB: broad terminal S in V6 — independent of the limb branch */
+      if(P.hcm&&pj.idx>=3) v+=g(t,-qrs*0.235,qrs*0.08,-ra*0.5);
+    }
+  } else { /* limb templates — vector projection, with explicit fascicular morphologies */
+    var s2=ra*pj.qrs;
+    if(P.lafb){ /* LAFB: qR in I/aVL, rS in II/III/aVF — morphology, not axis alone */
+      if(ld==='I'){ v+=g(t,-qrs*0.24,qrs*0.09,-ra*0.16); v+=g(t,qrs*0.02,qrs*0.11,ra*0.85); }
+      else if(ld==='aVL'){ v+=g(t,-qrs*0.24,qrs*0.09,-ra*0.22); v+=g(t,qrs*0.02,qrs*0.11,ra*1.0); }
+      else if(ld==='aVR'){ v+=g(t,0,qrs*0.12,-ra*0.4); }
+      else { var fd=(ld==='III')?1.0:0.8; v+=g(t,-qrs*0.18,qrs*0.09,ra*0.30*fd); v+=g(t,qrs*0.24,qrs*0.15,-ra*0.78*fd); } }
+    else if(P.lpfb){ /* LPFB: rS in I/aVL, qR in II/III/aVF */
+      if(ld==='I'||ld==='aVL'){ v+=g(t,-qrs*0.18,qrs*0.09,ra*0.32); v+=g(t,qrs*0.24,qrs*0.15,-ra*0.72); }
+      else if(ld==='aVR'){ v+=g(t,0,qrs*0.12,-ra*0.4); }
+      else { var fq=(ld==='II')?0.8:1.0; v+=g(t,-qrs*0.24,qrs*0.09,-ra*0.20*fq); v+=g(t,qrs*0.02,qrs*0.11,ra*0.95*fq); } }
+    else if(m.lbbbLat){ /* broad NOTCHED monophasic R — LBBB in I/aVL: no septal q */
+      v+=g(t,-qrs*0.17,qrs*0.20,ra*0.80); v+=g(t,qrs*0.23,qrs*0.20,ra*0.92); v+=g(t,qrs*0.02,qrs*0.07,ra*0.28); }
+    else {
+      if(P.qwave&&P.qTerr==='inf'&&(ld==='III'||ld==='aVF')) v+=g(t,-qrs*0.25,qrs*0.17,-ra*0.65);
+      if(P.qwave&&P.qTerr==='antlat'&&(ld==='I'||ld==='aVL')) v+=g(t,-qrs*0.25,qrs*0.17,-ra*0.6);
+      if(P.hcm&&(ld==='I'||ld==='aVL'||ld==='III'||ld==='aVF')) v+=g(t,-qrs*0.235,qrs*0.08,-ra*0.45);
+      v+=g(t,-qrs*0.22,qrs*0.125,-s2*0.15); v+=g(t,0,qrs*0.086,s2*0.75); v+=g(t,0,qrs*0.20,s2*0.27); v+=g(t,qrs*0.27,m.wideS?qrs*0.21:qrs*0.156,-s2*(m.wideS?0.55:0.28));
+      if(P.s1q3&&ld==='I') v+=g(t,qrs*0.28,qrs*0.156,-ra*0.35);
+      if(P.s1q3&&ld==='III') v+=g(t,-qrs*0.235,qrs*0.11,-ra*0.4);
+    }
+  }
+  if(P.delta) v+=g(t,-qrs*0.35,qrs*0.22,ra*0.35*(pj.limb?pj.qrs:pj.rf)); /* WPW delta wave: slurred QRS onset */
+  if(P.epsilon) v+=g(t,qrs*0.6+0.015,0.012,0.12); /* ARVC epsilon wave just after the QRS */
+  /* ---- ST segment + T wave ---- */
+  var tW2=(P.tW||90)*(P.tako?1.5:1)*(m.tWide||1);
+  var tAmp=P.tAmp*m.tScale*(m.tBoost||1)*pj.t, tPos=P.qt/1000-qrs*0.45-(70+0.55*tW2)/1000;
+  var stStart=qrs*0.5, stEnd=Math.max(stStart+0.03,tPos-0.04);
+  if(m.cove){ /* Brugada Type 1: high take-off, COVED downsloping ST >=2 mm falling into an inverted T */
+    if(t>0&&t<tPos+0.12){ var cf=Math.max(0,1-t/(tPos+0.12)); v+=0.30*m.cove*Math.pow(cf,1.35); } }
+  else if(m.dewinter){ /* de Winter: UPSLOPING ST depression from the J point into the tall T */
+    if(t>stStart&&t<tPos) v+= -0.13 + 0.11*((t-stStart)/Math.max(0.01,(tPos-stStart))); }
+  else if(t>stStart&&t<stEnd){ var f=Math.min(1,(t-stStart)/0.02)*Math.min(1,(stEnd-t)/0.04+0.45);
+    if(P.dig&&(pj.limb?Math.abs(pj.qrs)>0.5:pj.rf>0.55)){ var fr=(t-stStart)/Math.max(0.01,(stEnd-stStart)); v+= -0.05-0.12*Math.sin(Math.PI*Math.pow(fr,0.75)); } /* digoxin: scooped reverse-tick ST in tall-R leads */
+    else if(m.concave){ var fc2=(t-stStart)/Math.max(0.01,(stEnd-stStart)); v+= (m.st*0.1)*Math.max(0,f)*(0.72+0.38*Math.sin(Math.PI*fc2)); } /* pericarditis: concave (saddle) ST elevation */
+    else v+= (m.st*0.1)*Math.max(0,f); }
+  if(P.brug&&(ld==='V1'||ld==='V2')){ /* legacy slope removed — cove above replaces it */ }
+  if(r.id==='wellens'&&(ld==='V2'||ld==='V3')) tAmp=-0.65;
+  if(m.biphasicT){ v+=g(t,tPos,0.034,0.20*pj.t); v+=g(t,tPos+0.095,0.042,-0.32*pj.t); } /* Wellens Type A: biphasic T (up, then down) */
+  else { v+=g(t,tPos,tW2/1000*0.45,tAmp); v+=g(t,tPos+0.035,tW2/1000*0.55,tAmp*0.32); }
+  if(P.osborn) v+=g(t,qrs*0.5+0.004,0.020,0.24); /* Osborn wave: J-point hump rising directly from the terminal QRS */
+  if(P.jnotch&&(['V4','V5','V6','I','II'].indexOf(ld)>=0)) v+=g(t,qrs*0.56,0.014,0.10); /* early repolarisation J-point notch/slur */
+  if(P.uAmp) v+=g(t,tPos+0.27,0.032,P.uAmp*pj.t); /* U wave clearly SEPARATE from T (hypokalaemia: long QU, not long QT) */
+  if(P.prDep||m.prAmp) v+=g(t,-(pr*0.55),0.045,m.prAmp||-0.07); /* PR depression — or PR elevation in aVR (pericarditis) */
+  return v;
+}
+function rrBase(r){var rate=parseFloat(r.rate)||72; if(r.id==='chb')return 60/40; if(r.id==='avb21')return 60/48; return 60/Math.max(rate,1)}
+/* deterministic irregular sequences */
+function hash(n){var x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)}
+function streamV(r,ld,t){
+  var P=r.P;
+  if(P.flat) return 0.015*Math.sin(t*1.3)+0.008*hash(Math.floor(t*30));
+  if(P.vf) return 0.5*Math.sin(t*9+2*Math.sin(t*3.1))*hash(Math.floor(t*14)+3)+0.3*Math.sin(t*23)*hash(Math.floor(t*9));
+  if(P.tors){ /* TORSADES: polarity AND axis rotate beat to beat — amplitude waxes/wanes through zero as the QRS twists around the baseline (spindle), QRS width varies with the rotation */ var rrT=60/210, ph6=(t%6)/6*2*Math.PI, sn=Math.sin(ph6); return beatV({P:mk({pAmp:0,qrsW:112+28*Math.cos(ph6),rAmp:1.3*sn,tAmp:0,qt:300}),id:''},ld, ((t%rrT)+rrT)%rrT-rrT*0.5); }
+  if(P.vesc){ /* ventricular escape: a sinus P appears but no beat follows — after a long pause a wide escape beat rescues the rhythm */
+    var cycV=t%3.6, vvV=g(cycV,0.35,0.028,0.15*Math.max(0.2,Math.abs(leadProj(r,ld).p)));
+    if(cycV>1.9&&cycV<3.5) vvV+=beatVQRS(r,ld,cycV-2.35);
+    return vvV; }
+  if(P.spikeNC){ /* pacemaker failure to capture: spikes march at exactly 60/min bearing no relation to the heart's own slow sinus rhythm (~52/min) */
+    var rrN=60/52, bN=Math.floor(t/rrN), lN=t-bN*rrN-0.35;
+    var vN=beatV({P:mk({pr:170,qrsW:90,rAmp:1.0,tAmp:.26}),id:'nsr'},ld,lN);
+    var sp=t%1; vN+=g(sp,0,0.0035,2.1)+g(sp,1,0.0035,2.1);
+    return vN;
+  }
+  if(P.tachyBrady){ /* sick sinus: AF, then termination pause, then slow wide escape beats — one repeating 9.6 s cycle */
+    var T=9.6, ph=t%T, vb=fibV(ld,t); /* fibrillatory baseline throughout the AF phase */
+    if(ph<3.4){ var times=[0,0.55,1.02,1.66,2.14,2.78,3.32], bi=0; for(var i2=0;i2<times.length;i2++){if(times[i2]<=ph)bi=i2}
+      vb+=beatVQRS({P:mk({qrsW:90,rAmp:1.0,tAmp:.26,qt:390})},ld,ph-times[bi]-0.1); }
+    else if(ph>=6.3){ var et=[6.3,8.15], ei=(ph>=et[1])?1:0; vb+=beatVQRS({P:mk({qrsW:150,rAmp:.85,tAmp:-.3,qt:430})},ld,ph-et[ei]-0.1); }
+    return vb;
+  }
+  if(P.saw&&P.conduction===0){ /* flutter with VARIABLE AV block: QRS follows 2,3,2,4,3,2 flutter cycles, repeating */
+    var vb2=flutterSaw(t*5); if(ld==='V1')vb2*=-1.2;
+    var starts=[0,0.4,1.0,1.4,2.2,2.8], per=3.2, tt=t%per, si=0; for(var j2=0;j2<starts.length;j2++){if(starts[j2]<=tt)si=j2}
+    vb2+=beatV(r,ld,tt-starts[si]-0.12);
+    return vb2;
+  }
+  var rr=rrBase(r), beat=Math.floor(t/rr), ph=t-beat*rr; /* seconds since beat start; QRS at 0.35 */
+  var local=ph-0.35;
+  if(P.fib){ /* AF: irregularly irregular, but the jitter is centred on the displayed rate, so the mean rate is honest */
+    var rrM=60/Math.max(parseFloat(r.rate)||110,1); beat=Math.floor(t/rrM);
+    local=(t-beat*rrM)-0.14-(hash(beat*7+1)-0.5)*0.17;
+  }
+  if(P.sarr){rr=rrBase(r)*(1+0.14*Math.sin(t*2*Math.PI/4.5)); beat=Math.floor(t/rr); local=(t-beat*rr)-0.35;}
+  var v=0;
+  if(P.fib) v+=fibV(ld,t); /* per-lead fibrillatory baseline */
+  if(P.saw){var swS=flutterSaw(t*5); if(ld==='V1')swS*=-1.2; v+=swS;}
+  /* blocks & dropped beats */
+  var drop=false, prShift=0;
+  if(P.wenck){var cyc4=beat%4; if(cyc4===3)drop=true; prShift=cyc4*0.09;}
+  if(P.mob2){if(beat%3===2)drop=true}
+  if(P.block21){if(beat%2===1)drop=true}
+  if(P.chb){ /* P waves march independently */
+    var pa=(t%(60/75)); v+=g(pa,0.2,0.028,0.15*Math.max(0.25,Math.abs(leadProj(r,ld).p))); /* marching independent P waves — AV dissociation */
+    var rrE=60/40, bE=Math.floor(t/rrE), lE=t-bE*rrE-0.35; return v+beatVQRS(r,ld,lE);
+  }
+  if(P.ectopic&&beat%5===0){ /* the cycle AFTER an ectopic is a pause: PAC resets the SA node (non-compensatory), PVC leaves a full compensatory pause — atrial activity only, no QRS */
+    if(!P.saw) v+=g(local,-( (P.pr/1000)+0.02),0.028,P.pAmp);
+    return v;
+  }
+  if(drop){ /* only atrial activity this cycle */
+    if(!P.saw) v+=g(local+prShift,-( (P.pr/1000)+0.02),0.028,P.pAmp);
+    return v;
+  }
+  if(P.ectopic==='pac'&&beat%5===4){ /* premature beat with an abnormal, differently-shaped P' — not just a normal beat shifted earlier */
+    var clone={P:mk({pAmp:.27,pr:120,qrsW:90,rAmp:1.02,tAmp:.27,qt:400}),id:''};
+    return v+beatV(clone,ld,local+0.17);
+  }
+  if(P.ectopic==='pvc'&&beat%5===4){ return beatV({P:mk({pAmp:0,qrsW:170,rAmp:1.25,tAmp:-.45}),id:''},ld,local+0.2); }
+  var savePr=P.pr; if(prShift)P.pr=savePr+prShift*1000;
+  if(P.vtAV){ /* monomorphic VT: independent sinus P waves march through at their own rate (AV dissociation) */
+    var paV=(t%(60/72)); v+=g(paV,0.2,0.028,0.14*Math.max(0.25,Math.abs(leadProj(r,ld).p)));
+    if(beat%6===5){ return v+beatV({P:mk({pAmp:0,qrsW:90,rAmp:1.0,tAmp:.26,qt:390})},ld,local); } /* capture beat: a sinus impulse captures the ventricles — one narrow beat */
+    if(beat%6===4){ return v+beatV({P:mk({pAmp:0,qrsW:135,rAmp:.85,tAmp:-.2,qt:420})},ld,local); } /* fusion beat: sinus + ventricular wavefronts merge — intermediate width */
+  }
+  if(P.aivr&&beat%8===0){ return v+beatV({P:mk({pAmp:0,qrsW:120,rAmp:.9,tAmp:-.15,qt:430})},ld,local); } /* AIVR: fusion beat at onset/capture */
+  v+=beatV(r,ld,local - prShift);
+  if(P.alt&&beat%2===1)v*=0.55; /* electrical alternans: alternate beats are smaller */
+  P.pr=savePr;
+  return v;
+}
+function beatVQRS(r,ld,local){var c={P:mk({pAmp:0,qrsW:r.P.qrsW,rAmp:r.P.rAmp,tAmp:r.P.tAmp,qt:r.P.qt}),id:''};return beatV(c,ld,local)}
+function phaseIn(t,rr){var c=t/rr;return (c-Math.floor(c))*rr-0.35}
+
+/* ============ CANVAS ECG ============ */
+function setupCanvas(cv,h){var dpr=window.devicePixelRatio||1;var w=cv.clientWidth;var W=Math.max(1,Math.round(w*dpr)),H=Math.max(1,Math.round(h*dpr));if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}var ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);return{ctx:ctx,w:w,h:h}}
+/* ONE physical calibration for the whole viewer: PXMM screen pixels = 1 mm of ECG paper.
+   Horizontal: pxPerSec = PXMM × paper speed (25 or 50 mm/s).
+   Vertical: gain 10 mm/mV = PXMM × 10 px per mV. Grid, trace and labels all derive from
+   this single constant, so a 1 mV signal is exactly 10 small squares tall and 1 second
+   is exactly 25 (or 50) small squares wide — measurements on screen are true. */
+var PXMM=4;
+function drawGrid(ctx,w,h){ctx.fillStyle=getCss('--paper');ctx.fillRect(0,0,w,h);var pxmm=PXMM;
+ ctx.strokeStyle=getCss('--grid1');ctx.lineWidth=.5;ctx.beginPath();for(var x=0;x<w;x+=pxmm){ctx.moveTo(x,0);ctx.lineTo(x,h)}for(var y=0;y<h;y+=pxmm){ctx.moveTo(0,y);ctx.lineTo(w,y)}ctx.stroke();
+ ctx.strokeStyle=getCss('--grid2');ctx.lineWidth=.8;ctx.beginPath();for(var x2=0;x2<w;x2+=pxmm*5){ctx.moveTo(x2,0);ctx.lineTo(x2,h)}for(var y2=0;y2<h;y2+=pxmm*5){ctx.moveTo(0,y2);ctx.lineTo(w,y2)}ctx.stroke();}
+function drawGridPx(ctx,w,h,pxmm){if(!(pxmm>0))pxmm=4;ctx.fillStyle=getCss('--paper');ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle=getCss('--grid1');ctx.lineWidth=.5;ctx.beginPath();for(var x=0;x<w;x+=pxmm){ctx.moveTo(x,0);ctx.lineTo(x,h)}for(var y=0;y<h;y+=pxmm){ctx.moveTo(0,y);ctx.lineTo(w,y)}ctx.stroke();
+ ctx.strokeStyle=getCss('--grid2');ctx.lineWidth=.8;ctx.beginPath();for(var x2=0;x2<w;x2+=pxmm*5){ctx.moveTo(x2,0);ctx.lineTo(x2,h)}for(var y2=0;y2<h;y2+=pxmm*5){ctx.moveTo(0,y2);ctx.lineTo(w,y2)}ctx.stroke();}
+function getCss(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+var mainCv=document.getElementById('ecgMain'), beatCv=document.getElementById('ecgBeat'), cA=document.getElementById('ecgA'), cB=document.getElementById('ecgB');
+var traceBuf=[], traceBufNSR=[];
+function drawScrolling(){
+  var mh=window.innerWidth<640?270:240;
+  var s=setupCanvas(mainCv,mh);drawGrid(s.ctx,s.w,s.h);
+  plotBuf(s.ctx,s.w,s.h,traceBuf,lead);
+  if(compare){var a=setupCanvas(cA,150);drawGrid(a.ctx,a.w,a.h);plotBuf(a.ctx,a.w,a.h,traceBufNSR,'II');
+    var b=setupCanvas(cB,150);drawGrid(b.ctx,b.w,b.h);plotBuf(b.ctx,b.w,b.h,traceBuf,lead);}
+}
+var SAMPLE_RATE=240; /* samples per simulated second — high enough for a smooth, pen-like trace */
+function liveWander(t){ /* gentle breathing baseline wander + faint muscle ripple, like a real recording */
+  return 0.038*Math.sin(t*2*Math.PI*0.27)+0.014*Math.sin(t*2*Math.PI*1.9+0.6)+0.007*Math.sin(t*43)+0.005*Math.sin(t*61+2);
+}
+function plotBuf(ctx,w,h,buf,ld){
+  var midY=h*0.58, pxPerSec=PXMM*paper, scale=PXMM*10, pps=pxPerSec/SAMPLE_RATE, trace=getCss('--trace');
+  function tracePath(alpha,lw){ctx.globalAlpha=alpha;ctx.strokeStyle=trace;ctx.lineWidth=lw;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
+    for(var i=0;i<buf.length;i++){var x=w-(buf.length-i)*pps;if(x<-4)continue;var y=midY-buf[i]*scale;if(i===0||x===-4)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
+    ctx.stroke();ctx.globalAlpha=1;}
+  tracePath(0.16,5); /* soft ink bleed under the line, like a real pen/monitor trace */
+  tracePath(1,2.1);
+  if(buf.length){ /* bright glowing writing head at the newest point */
+    var hx=w-pps, hy=midY-buf[buf.length-1]*scale;
+    ctx.save();ctx.shadowColor=trace;ctx.shadowBlur=12;ctx.fillStyle=trace;ctx.beginPath();ctx.arc(hx,hy,3.2,0,7);ctx.fill();ctx.restore();
+    ctx.fillStyle='rgba(255,247,245,.55)';ctx.fillRect(hx+5,0,26,h); /* faint sweep gap ahead of the head, like a real monitor */
+  }
+  ctx.fillStyle=getCss('--muted');ctx.font='11px Verdana';ctx.fillText(ld+' · '+paper+' mm/s · 10 mm/mV',8,16);
+}
+function heartPhase(r,t){
+  if(r.P.flat||r.P.vf) return r.P.vf?3:4;
+  var rr=rrBase(r), ph=((t%rr)+rr)%rr, qrsAt=0.35;
+  var d=ph-qrsAt;
+  if(d>-0.22&&d<-0.03)return 0; if(d>=-0.03&&d<0.06)return 1; if(d>=0.06&&d<0.28)return 2; return 4;
+}
+function updateHeart(){
+  var ph=heartPhase(cur,simT);
+  var atria=document.getElementById('atriaGlow'),vent=document.getElementById('ventGlow'),bun=document.getElementById('bundles'),bunGlow=document.getElementById('bundleGlow'),sa=document.getElementById('saNode'),av=document.getElementById('avNode'),bx=document.getElementById('blockX'),body=document.getElementById('heartScale'),txt=document.getElementById('phaseTxt');
+  atria.style.opacity=(ph===0?0.6:(cur.P.vf?0.35:0)); vent.style.opacity=(ph===2?0.55:(ph===1?0.2:(cur.P.vf?0.3:0))); bunGlow.style.opacity=(ph===1?0.55:0);
+  bun.style.opacity=(ph===1?1:0.3); sa.classList.toggle('big',ph===0); av.classList.toggle('big',ph===1);
+  document.getElementById('chRA').classList.toggle('lit',ph===0); document.getElementById('chLA').classList.toggle('lit',ph===0);
+  document.getElementById('chRV').classList.toggle('lit',ph===2); document.getElementById('chLV').classList.toggle('lit',ph===2);
+  body.style.transform=(ph===2)?'scale(1.035)':'scale(1)';
+  var blocked=['avb1','mobitz1','mobitz2','avb21','chb'].indexOf(cur.id)>=0;
+  bx.style.display=(blocked&&(ph===0||ph===1))?'block':'none';
+  var labels=['P wave — SA node fires, atria depolarise','PR segment — AV node delays, impulse crosses the bundles','QRS + T — ventricles depolarise, contract, then repolarise','Chaotic activity — no organised contraction','Resting — waiting for the next impulse'];
+  txt.textContent=labels[ph];
+}
+function loop(ts){
+  if(lastTs==null)lastTs=ts; var dt=Math.min((ts-lastTs)/1000,0.05); lastTs=ts; /* elapsed time capped: after a backgrounded tab the simulator resumes cleanly instead of generating a huge burst of samples */
+  if(playing){ simT+=dt*speed;
+    var step=dt*speed;
+    var n=Math.max(1,Math.round(step*SAMPLE_RATE));
+    for(var i=0;i<n;i++){var tt=simT-step+step*(i+1)/n; var wob=liveWander(tt);
+      traceBuf.push(streamV(cur,lead,tt)+wob); traceBufNSR.push(streamV(byId.nsr,'II',tt)+wob);}
+    var maxLen=5600; if(traceBuf.length>maxLen){var ex=traceBuf.length-maxLen;traceBuf.copyWithin(0,ex);traceBuf.length-=ex;traceBufNSR.copyWithin(0,ex);traceBufNSR.length-=ex;} /* fixed-capacity in-place trim — no per-frame splice/reallocation */
+    drawScrolling(); updateHeart();
+    document.getElementById('hrRead').textContent='♥ '+cur.rate+' · Lead '+lead;
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ============ FULL 12-LEAD GRID ============ */
+var tlCells={}, tlTimer=null;
+(function(){var grid=document.getElementById('tlGrid');
+  var ORDER12=['I','aVR','V1','V4','II','aVL','V2','V5','III','aVF','V3','V6']; /* standard 3x4 arrangement */
+  ORDER12.forEach(function(k){var cell=document.createElement('button');cell.className='tlcell'+(k===lead?' on':'');cell.innerHTML='<span>'+k+'</span>';var cv=document.createElement('canvas');cv.height=92;cell.appendChild(cv);cell.onclick=function(){leadBtns[k].click();document.querySelector('main .panel').scrollIntoView({behavior:'smooth',block:'start'})};grid.appendChild(cell);tlCells[k]=cv;});
+})();
+function markTlCells(){Object.keys(tlCells).forEach(function(k){tlCells[k].parentNode.classList.toggle('on',k===lead)})}
+function calibPulseV(frac){ /* 1 mV calibration pulse: 10 mm tall, 0.2 s wide, at the very start of the trace */
+  return (frac>0.04&&frac<0.24)?1:0; }
+function drawTwelve(){Object.keys(tlCells).forEach(function(k){var cv=tlCells[k];var s=setupCanvas(cv,92);drawGrid(s.ctx,s.w,s.h);
+  var midY=56,scale=PXMM*10,pxPerSec=PXMM*paper,span=s.w/pxPerSec;
+  s.ctx.strokeStyle=getCss('--trace');s.ctx.lineWidth=1.6;s.ctx.lineJoin='round';s.ctx.beginPath();
+  for(var x=0;x<=s.w;x+=2){var t=simT-span+x/pxPerSec;var v=(x/pxPerSec<0.3)?calibPulseV(x/pxPerSec):(streamV(cur,k,t)+liveWander(t));var y=midY-v*scale;if(x===0)s.ctx.moveTo(x,y);else s.ctx.lineTo(x,y)}
+  s.ctx.stroke();});
+  var scv=document.getElementById('tlStripCv'); /* long lead II rhythm strip below the grid */
+  if(scv){var ss=setupCanvas(scv,92);drawGrid(ss.ctx,ss.w,ss.h);
+    var durSel=document.getElementById('tlDur'), dur=durSel?parseFloat(durSel.value):2.5;
+    var midY2=56,scale2=PXMM*10,px2=ss.w/dur; /* the strip always shows exactly the chosen duration — 2.5 s or a full 10 seconds */
+    ss.ctx.strokeStyle=getCss('--trace');ss.ctx.lineWidth=1.6;ss.ctx.lineJoin='round';ss.ctx.beginPath();
+    for(var x2=0;x2<=ss.w;x2+=2){var tt2=simT-dur+x2/px2;var v2=(x2/px2<0.3)?calibPulseV(x2/px2):(streamV(cur,'II',tt2)+liveWander(tt2));var y2=midY2-v2*scale2;if(x2===0)ss.ctx.moveTo(x2,y2);else ss.ctx.lineTo(x2,y2)}
+    ss.ctx.stroke();}
+  var ci=document.getElementById('tlCalInfo'); if(ci)ci.textContent=paper+' mm/s · 10 mm/mV · 1 mV calibration = 10 mm · small square 1 mm = '+(paper===50?20:40)+' ms · large square 5 mm = '+(paper===50?100:200)+' ms';}
+document.getElementById('btnTwelve').onclick=function(){var wrap=document.getElementById('tlWrap');var show=!wrap.classList.contains('show');wrap.classList.toggle('show',show);this.classList.toggle('on',show);
+  if(show){drawTwelve();tlTimer=setInterval(drawTwelve,700)}else{clearInterval(tlTimer);tlTimer=null}};
+
+</script>
+
 </body>
 </html>
