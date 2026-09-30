@@ -414,6 +414,96 @@ section[id], aside[id]{scroll-margin-top:16px}
 </div>
 
 
+<section class="panel" id="bookmarksSec" style="margin-top:22px">
+<h2>Your bookmarks — difficult rhythms</h2>
+<div class="bmlist" id="bookmarkList"></div>
+<p class="small" style="margin-top:10px">Tap a bookmark to open that rhythm in the viewer. Bookmarks are saved on this device, so they are still here when you reopen the page.</p>
+</section>
+
+
+
+<!-- LEARN -->
+<section class="learn panel">
+<h2>Basics — What an ECG actually records</h2>
+<div class="grid2"><div>
+<p>An ECG is simply the heart's electrical signal picked up from the skin surface. When heart muscle is electrically switched on it then contracts — that switch-on is <b>depolarisation</b> — and afterwards it resets, which is <b>repolarisation</b>. The atria switching on gives the <b>P wave</b>, the ventricles switching on give the <b>QRS complex</b>, and the ventricles resetting give the <b>T wave</b>. Occasionally a small <b>U wave</b> trails behind the T.</p>
+<p><b>The wiring, in order:</b> the SA node — the heart's own pacemaker at 60–100/min — fires first, the impulse spreads across the atrial muscle, then pauses at the AV node for roughly 0.1 s to let the ventricles fill, before racing through the Bundle of His, the right and left bundle branches and the Purkinje network, so the ventricles squeeze upwards from the apex.</p>
+</div><div>
+<p><b>Paper and calibration — learn these cold:</b> the usual recording runs at <b>25 mm/s</b> with a gain of <b>10 mm/mV</b>. One small square is 1 mm across (= 40 ms) and 0.1 mV high; one large square spans 5 mm (= 200 ms) and 0.5 mV. The 1 mV calibration pulse at the start should stand exactly 10 mm tall.</p>
+<p><b>Working out the rate quickly:</b> divide 300 by the number of large squares between two R waves (giving the familiar 300-150-100-75-60-50 sequence). Alternatively, count the QRS complexes in 30 large squares — that is 6 seconds — and multiply by 10. If the rhythm is irregular, count across the whole 10-second strip instead.</p>
+</div></div>
+</section>
+
+<section class="learn panel">
+<h2>A fixed routine for reading any 12-lead</h2>
+<ol>
+<li><b>Check the patient &amp; settings</b> — name, date, 25 mm/s, 10 mm/mV, correct lead placement.</li>
+<li><b>Rate</b> — ventricular rate; atrial rate if different (blocks, flutter).</li>
+<li><b>Rhythm</b> — regular or irregular? P before every QRS? QRS after every P?</li>
+<li><b>Axis</b> — see axis box below.</li>
+<li><b>P wave</b> — present? upright in II, inverted in aVR? too tall (RAE) or wide/notched (LAE)?</li>
+<li><b>PR interval</b> — 120–200 ms. Long = AV block; short ± delta wave = WPW.</li>
+<li><b>QRS</b> — narrow &lt;120 ms. Wide = bundle branch block, ventricular rhythm, hyperkalaemia, paced.</li>
+<li><b>ST segment &amp; T wave</b> — elevation, depression, inversion, peaked or flattened T.</li>
+<li><b>QT / QTc</b> — QTc &lt;450 ms men, &lt;470 ms women. Long QT → torsades risk.</li>
+<li><b>Compare</b> with an old ECG — new changes matter most.</li>
+</ol>
+<h3>Normal values</h3>
+<div style="overflow-x:auto"><table>
+<tr><th>Measurement</th><th>Normal</th><th>Abnormal clues</th></tr>
+<tr><td>Heart rate</td><td>60–100 /min</td><td>&lt;60 bradycardia · &gt;100 tachycardia</td></tr>
+<tr><td>P wave</td><td>&lt;120 ms wide, &lt;2.5 mm tall</td><td>Tall peaked = RAE · wide notched = LAE</td></tr>
+<tr><td>PR interval</td><td>120–200 ms (3–5 small sq)</td><td>&gt;200 AV block · &lt;120 pre-excitation / junctional</td></tr>
+<tr><td>QRS duration</td><td>&lt;120 ms (ideally &lt;110)</td><td>≥120 = BBB / ventricular / paced</td></tr>
+<tr><td>QTc</td><td>&lt;450 ms (M), &lt;470 ms (F)</td><td>Long: drugs, ↓K ↓Mg ↓Ca, congenital · Short: ↑Ca, digoxin</td></tr>
+<tr><td>Axis</td><td>−30° to +90°</td><td>LAD: LAFB, LBBB, LVH, inferior MI · RAD: RVH, LPFB, PE</td></tr>
+<tr><td>ST segment</td><td>Isoelectric (±1 mm)</td><td>Elevation = STEMI/pericarditis · Depression = ischaemia/NSTEMI</td></tr>
+</table></div>
+</section>
+
+<section class="learn panel">
+<h2>Axis and how the leads are arranged</h2>
+<div class="grid2"><div>
+<p><b>Einthoven's triangle:</b> I = LA − RA, II = LL − RA, III = LL − LA, and II = I + III. Augmented leads: aVR looks from the right shoulder (normally negative), aVL from the left arm, aVF from the foot (inferior view).</p>
+<p><b>Quadrant method:</b> QRS positive in I &amp; aVF → normal axis. Positive I, negative aVF → left axis deviation. Negative I, positive aVF → right axis deviation. Negative in both → extreme axis.</p>
+</div><div>
+<p><b>Which lead sees what:</b> Inferior = II, III, aVF (RCA usually). Anterior/septal = V1–V4 (LAD). Lateral = I, aVL, V5, V6 (circumflex). Reciprocal change in the opposite territory supports STEMI.</p>
+<p><b>Precordial transition:</b> R wave grows V1→V4, S shrinks; transition (R=S) normally V3–V4. Poor progression → old anterior MI, LVH, COPD, or leads placed too high.</p>
+</div></div>
+</section>
+
+<section class="learn panel">
+<h2>Infarct territories, electrolytes and paced rhythms</h2>
+<ul>
+<li><b>STEMI territories:</b> Anterior (V1–V4, LAD) · Inferior (II, III, aVF, RCA — check right-sided V4R &amp; avoid nitrates if RV infarct) · Lateral (I, aVL, V5–V6) · Posterior (ST depression + tall R in V1–V3 — confirm with V7–V9).</li>
+<li><b>Electrolytes:</b> ↑K peaked T → wide QRS → sine wave. ↓K flat T + U wave + ST depression. ↑Ca short QT. ↓Ca long QT (ST lengthened, T normal width).</li>
+<li><b>Paced rhythms:</b> pacing spike before P (atrial) or QRS (ventricular); ventricular pacing gives a wide LBBB-like QRS with discordant T.</li>
+<li><b>Complex arrhythmias:</b> separate atrial from ventricular activity — in complete heart block P waves march through at their own rate; in VT look for capture &amp; fusion beats.</li>
+</ul>
+</section>
+
+<section class="learn panel">
+<h2>Easy-to-miss patterns that matter</h2>
+<ul>
+<li><b>Wellens syndrome:</b> deeply inverted or biphasic T in V2–V3 in a pain-free patient — critical proximal LAD stenosis. Do NOT stress-test.</li>
+<li><b>de Winter pattern:</b> upsloping ST depression with tall T in precordial leads = acute LAD occlusion — a STEMI equivalent.</li>
+<li><b>Sgarbossa criteria</b> (MI in LBBB/pacing): concordant ST elevation ≥1 mm (5 pts), concordant ST depression in V1–V3 (3 pts), excessively discordant elevation ≥5 mm (2 pts). Score ≥3 = likely MI.</li>
+<li><b>Brugada:</b> coved ST elevation + RBBB-like pattern in V1–V2; fever can unmask it; risk of VF.</li>
+<li><b>Hidden P waves:</b> look in V1 and II, compare with prior beats, use calipers to "march out" P waves through AV block and flutter.</li>
+<li><b>Wide-complex tachycardia:</b> assume VT until proven otherwise. Brugada/Vereckei criteria, AV dissociation, capture/fusion beats, extreme axis and concordance all favour VT over SVT with aberrancy.</li>
+</ul>
+</section>
+
+<section class="learn panel">
+<h2>Rare patterns under time pressure</h2>
+<ul>
+<li><b>Dextrocardia vs limb-lead reversal:</b> both invert lead I — but dextrocardia also shows reverse R-wave progression across V1–V6, while arm-electrode reversal has normal precordial progression.</li>
+<li><b>Hyperkalaemic sine wave, hypothermia Osborn (J) waves, Takotsubo deep T inversion + long QT, arrhythmogenic right ventricular cardiomyopathy epsilon waves &amp; T inversion V1–V3</b> — rare patterns worth recognising on sight.</li>
+<li><b>Artefact mimics:</b> Parkinsonian tremor mimics flutter/AF; a loose electrode mimics VT. Check other leads and the patient before treating the monitor.</li>
+<li>Use the quiz below in <b>timed mode</b> — 20 seconds per case, like a real exam viva.</li>
+</ul>
+</section>
+
 <section class="panel" id="courseIndex" style="margin-top:14px">
 <h2>Your complete course — nine chapters, worked through in order</h2>
 <p style="margin-top:0">This is the whole course laid out chapter by chapter — each idea, each set of criteria, each diagnostic rule and each method, in the sequence I teach them. Move through the chapters in order, pull up each rhythm in the viewer above as you come to it, and finish with the clinical cases and the practice tracings at the end.</p>
@@ -762,6 +852,31 @@ Normal sinus rhythm answers them like this: yes · narrow · one P for every QRS
 <h2>Thirteen patients, thirteen lessons — the chapter cases in clinic form</h2>
 <p>Each teaching chapter closes with one or two of these thirteen clinical cases. Read the story first, load that patient's tracing into the viewer and study it with the markers and calipers, settle on your own explanation — and only then open the discussion.</p>
 <div id="caseList"></div>
+</section>
+
+<section class="panel" style="margin-top:14px" id="quizSec">
+<h2>Self-test — identify the ECG</h2>
+<p class="small">Cases are drawn from the full library of 67 rhythms. Pick the rhythm shown on the frozen beat strip in the case.</p>
+<div class="controls"><button id="qStart">▶ Start quiz</button><label class="chk"><input type="checkbox" id="qTimed"/> Timed (20 s/case)</label><span class="phase" id="qScore" aria-live="polite"></span><span class="phase" id="qTimer"></span></div>
+<div id="quizBox"><p class="note">Press Start — a case vignette appears with a one-beat strip. Choose the diagnosis.</p></div>
+</section>
+
+<section class="panel" style="margin-top:14px" id="examSec">
+<h2>Examination mode — timed, scored, explained</h2>
+<p class="small" style="margin-top:0">Ten random ECGs drawn from the full library of 67 rhythms. You get <b>30 seconds per question</b>, a rhythm strip to read, and an explanation after every answer. Your attempts are recorded below for this session so you can watch your score improve.</p>
+<div class="controls"><button id="exStart">▶ Start examination</button><span class="phase" id="exScore" aria-live="polite"></span><span class="phase" id="exTimer"></span></div>
+<div id="examBox"><p class="note">Press Start examination when you are ready — the timer starts with the first question.</p></div>
+<div class="examhist" id="examHist"></div>
+</section>
+
+<section class="panel" style="margin-top:14px" id="flashSec">
+<h2>Flashcards — quick revision</h2>
+<p class="small" style="margin-top:0">One rhythm per card. Read the name, recall the ECG findings from memory, then flip the card to check yourself.</p>
+<div class="flashcard" id="flashCard" role="button" tabindex="0" aria-label="Flashcard — activate to flip the card">
+<div id="flashFront"></div>
+<div id="flashBack" hidden></div>
+</div>
+<div class="controls"><button id="flashFlip">Flip card</button><button id="flashNext">Next card →</button><button id="flashShuffle">↺ Shuffle deck</button><span class="phase" id="flashCount" aria-live="polite"></span></div>
 </section>
 
 </div>
@@ -1347,6 +1462,40 @@ function renderCards(list,boxId,isPractice){
 renderCards(BOOKCASES,'caseList',false);
 renderCards(PRACTICE,'practiceList',true);
 
+/* ============ QUIZ ============ */
+var quizPool=[],qi=0,qScore=0,qTimerInt=null,qAnswered=false;
+var VIGNETTES={nsr:'Healthy 24-year-old, routine ECG before sports.',sbrady:'Fit marathon runner, resting ECG, no symptoms.',stach:'Febrile, dehydrated patient with sepsis.',afib:'78-year-old with palpitations; pulse feels irregularly irregular.',aflut2:'Regular narrow tachycardia at exactly 150/min.',avb1:'Asymptomatic; ECG done for a drug review on a beta-blocker.',mobitz1:'Grouped beating with a pause; PR stretches before the pause.',mobitz2:'Syncope; constant PR, then a beat suddenly vanishes.',chb:'Bradycardic, hypotensive; P waves march through at 75 while ventricles crawl at 40.',rbbb:'Incidental finding; listen for the "rabbit ears" in V1.',lbbb:'Wide QRS, broad notched R laterally, deep S/QS in V1.',vtmono:'Post-MI patient, regular wide tachycardia at 170, hypotensive.',vfib:'Collapsed, pulseless; monitor shows a chaotic squiggle.',asystole:'Collapsed, pulseless; monitor is essentially flat.',hyperk:'Dialysis patient who missed sessions; T waves look tented.',hypok:'Vomiting for days; U waves are prominent.',stemiant:'Crushing central chest pain; ST elevation V1–V4.',stemiinf:'Chest pain with nausea; elevation in II, III, aVF, III > II.',pericard:'Sharp positional chest pain, worse lying flat; diffuse saddle ST elevation.',brugada:'Young man after a febrile illness and a faint; coved ST in V1–V2.',longqt:'Teenager who faints while swimming; QTc 560 ms.',paced:'Device check: a spike precedes every wide QRS.',torsades:'On a QT-prolonging drug; the QRS twists around the baseline.',wellens:'Pain-free after chest pain yesterday; deep T inversion V2–V3.',hypok2:''};
+function startQuiz(){var pool=RHYTHMS.slice();quizPool=pool.slice().sort(function(){return Math.random()-.5}).slice(0,8);qi=0;qScore=0;nextQ()}
+function nextQ(){clearInterval(qTimerInt);document.getElementById('qTimer').textContent='';qAnswered=false;
+ if(qi>=quizPool.length){if(quizBest===null||qScore>quizBest)quizBest=qScore;updateProgress();document.getElementById('quizBox').innerHTML='<p class="note"><b>Quiz finished.</b> Score: '+qScore+' / '+quizPool.length+'. '+(qScore>=quizPool.length*0.75?'Excellent work.':'Revisit the chapters above and try again.')+'</p>';document.getElementById('qScore').textContent='';return}
+ var r=quizPool[qi];document.getElementById('qScore').textContent='Case '+(qi+1)+' / '+quizPool.length+' · Score '+qScore;
+ /* distractors come from the same full library as the correct answer —
+    learners are offered diagnoses from the whole library */
+ var pool=RHYTHMS;
+ var opts=[r].concat(pool.filter(function(x){return x.id!==r.id}).sort(function(){return Math.random()-.5}).slice(0,3)).sort(function(){return Math.random()-.5});
+ document.getElementById('quizBox').innerHTML='<p><b>Case:</b> '+(VIGNETTES[r.id]||('Rate '+r.rate+', PR '+r.pr+', QRS '+r.qrs+'.'))+'</p><p class="small">Key data — Rate: '+r.rate+' · P: '+r.p+' · PR: '+r.pr+' · QRS: '+r.qrs+' · QTc: '+r.qtc+'</p>'+opts.map(function(o){return '<button class="quizopt" data-id="'+o.id+'">'+o.name+'</button>'}).join('')+'<div id="qExplain" aria-live="polite"></div>';
+ function finish(pickedId,timedOut){
+   if(qAnswered)return; qAnswered=true; /* the FIRST answer is final: lock everything before anything else happens */
+   clearInterval(qTimerInt); document.getElementById('qTimer').textContent=''; /* timer cleared now, so it can never fire during the explanation and skip a question */
+   var ok=pickedId===r.id; if(ok)qScore++;
+   var picked=pickedId?byId[pickedId]:null;
+   document.querySelectorAll('.quizopt').forEach(function(b){b.disabled=true;var bid=b.getAttribute('data-id');
+     if(bid===r.id){b.classList.add('right');b.textContent='✓ Correct — '+b.textContent}
+     else if(bid===pickedId){b.classList.add('wrong');b.textContent='✗ Incorrect — '+b.textContent}});
+   document.getElementById('qScore').textContent='Case '+(qi+1)+' / '+quizPool.length+' · Score '+qScore+(ok?' · ✓ Correct':' · ✗ '+(timedOut?'Time up — ':'')+'Answer: '+r.name);
+   var ex='<p class="note" style="margin-top:10px"><b>'+(ok?'✓ Correct — ':timedOut?'⏱ Time up — the answer was ':'✗ Not quite — ')+r.name+'.</b><br/><b>Why this diagnosis is correct:</b> '+r.why+'<br/><b>Decisive ECG findings:</b> '+r.look.join(' · ');
+   if(picked&&!ok)ex+='<br/><b>Why not '+picked.name+':</b> its decisive pattern is — '+picked.look[0]+' — which is not what this case shows.';
+   ex+='<br/><b>High-yield exam takeaway:</b> '+r.trap+'</p><div class="controls"><button id="qOpen">▶ Open '+r.name+' in the viewer (rhythm library)</button><button id="qNext">'+(qi>=quizPool.length-1?'See my result':'Next case →')+'</button></div>';
+   document.getElementById('qExplain').innerHTML=ex;
+   document.getElementById('qOpen').onclick=function(){select(r.id);window.scrollTo({top:0,behavior:'smooth'})};
+   document.getElementById('qNext').onclick=function(){qi++;nextQ()};
+ }
+ document.querySelectorAll('.quizopt').forEach(function(b){b.onclick=function(){finish(b.getAttribute('data-id'),false)}});
+ if(document.getElementById('qTimed').checked){var left=20;document.getElementById('qTimer').textContent='⏱ '+left+'s';qTimerInt=setInterval(function(){left--;document.getElementById('qTimer').textContent='⏱ '+left+'s';if(left<=0){finish(null,true)}},1000)}
+}
+document.getElementById('qStart').onclick=startQuiz;
+
+
 /* ============ FULL 12-LEAD GRID ============ */
 var tlCells={}, tlTimer=null;
 (function(){var grid=document.getElementById('tlGrid');
@@ -1372,6 +1521,61 @@ function drawTwelve(){Object.keys(tlCells).forEach(function(k){var cv=tlCells[k]
 document.getElementById('btnTwelve').onclick=function(){var wrap=document.getElementById('tlWrap');var show=!wrap.classList.contains('show');wrap.classList.toggle('show',show);this.classList.toggle('on',show);
   if(show){drawTwelve();tlTimer=setInterval(drawTwelve,700)}else{clearInterval(tlTimer);tlTimer=null}};
 
+/* ============ EXAMINATION MODE ============ */
+var exam=null, examHistory=[], examBest=null;
+function drawExamStrip(r){var cv=document.getElementById('examCv');if(!cv)return;var s=setupCanvas(cv,120);drawGrid(s.ctx,s.w,s.h);
+  var midY=70,scale=PXMM*10,pxPerSec=PXMM*25,span=s.w/pxPerSec; /* matches the 25 mm/s printed on the strip */
+  s.ctx.strokeStyle=getCss('--trace');s.ctx.lineWidth=1.8;s.ctx.lineJoin='round';s.ctx.beginPath();
+  for(var x=0;x<=s.w;x+=2){var t=4+x/pxPerSec;var v=streamV(r,'II',t)+liveWander(t);var y=midY-v*scale;if(x===0)s.ctx.moveTo(x,y);else s.ctx.lineTo(x,y)}
+  s.ctx.stroke();s.ctx.fillStyle=getCss('--muted');s.ctx.font='11px Verdana';s.ctx.fillText('II · 25 mm/s · 10 mm/mV',8,15)}
+function startExam(){exam={list:RHYTHMS.slice().sort(function(){return Math.random()-.5}).slice(0,10),i:0,score:0,log:[],timer:null};nextExam()}
+function nextExam(){if(exam&&exam.timer)clearInterval(exam.timer);document.getElementById('exTimer').textContent='';
+  if(!exam)return;
+  if(exam.i>=exam.list.length){examHistory.push(exam.score);if(examBest===null||exam.score>examBest)examBest=exam.score;updateProgress();
+    document.getElementById('exScore').textContent='Examination complete';
+    document.getElementById('examBox').innerHTML='<p class="note"><b>Final score: '+exam.score+' / '+exam.list.length+' ('+Math.round(exam.score/exam.list.length*100)+'%).</b> '+(exam.score>=8?'Exam-ready performance.':exam.score>=5?'Solid — review the explanations below and go again.':'Keep working through the chapters, then re-sit.')+'</p>'+exam.log.map(function(L,j){return '<div class="casecard"><span class="chtag">Question '+(j+1)+' — '+(L.ok?'✓ correct':'✗ correct answer: '+L.name)+'</span><h3>'+L.name+'</h3><p style="margin:2px 0">'+L.why+'</p></div>'}).join('');
+    renderExamHist();exam=null;return}
+  var r=exam.list[exam.i];
+  document.getElementById('exScore').textContent='Question '+(exam.i+1)+' / '+exam.list.length+' · Score '+exam.score;
+  var opts=[r].concat(RHYTHMS.filter(function(x){return x.id!==r.id}).sort(function(){return Math.random()-.5}).slice(0,3)).sort(function(){return Math.random()-.5});
+  document.getElementById('examBox').innerHTML='<p><b>Case:</b> '+(VIGNETTES[r.id]||'Read the strip and commit to a diagnosis.')+'</p><canvas class="ecg" id="examCv" height="120" aria-label="Examination rhythm strip, lead II"></canvas>'+opts.map(function(o){return '<button class="quizopt" data-id="'+o.id+'">'+o.name+'</button>'}).join('')+'<div id="exExplain"></div>';
+  drawExamStrip(r);
+  var left=30;document.getElementById('exTimer').textContent='⏱ '+left+'s';
+  exam.timer=setInterval(function(){left--;document.getElementById('exTimer').textContent='⏱ '+left+'s';if(left<=0){clearInterval(exam.timer);answerExam(null,r)}},1000);
+  document.querySelectorAll('#examBox .quizopt').forEach(function(b){b.onclick=function(){clearInterval(exam.timer);answerExam(b.getAttribute('data-id'),r)}})}
+function answerExam(picked,r){var ok=picked===r.id;if(ok)exam.score++;
+  exam.log.push({name:r.name,ok:ok,why:r.why+' Key signs: '+r.look[0]});
+  document.querySelectorAll('#examBox .quizopt').forEach(function(b){b.disabled=true;if(b.getAttribute('data-id')===r.id)b.classList.add('right');else if(b.getAttribute('data-id')===picked)b.classList.add('wrong')});
+  document.getElementById('exScore').textContent='Question '+(exam.i+1)+' / '+exam.list.length+' · Score '+exam.score;
+  document.getElementById('exTimer').textContent='';
+  document.getElementById('exExplain').innerHTML='<p class="note" style="margin-top:10px"><b>'+(ok?'✓ Correct — ':picked===null?'⏱ Time up — the answer was ':'✗ Not quite — ')+r.name+'.</b> '+r.why+'<br/><b>Key signs:</b> '+r.look.join(' · ')+'</p><div class="controls"><button id="exNext">'+(exam.i>=exam.list.length-1?'See my result':'Next question →')+'</button></div>';
+  document.getElementById('exNext').onclick=function(){exam.i++;nextExam()}}
+function renderExamHist(){document.getElementById('examHist').innerHTML=examHistory.length?('This session: '+examHistory.map(function(s,j){return 'Attempt '+(j+1)+' — '+s+'/10'}).join(' · ')+' · Best: '+examBest+'/10'):''}
+document.getElementById('exStart').onclick=startExam;
+
+/* ============ PROGRESS TRACKING (this session, in memory) ============ */
+var viewedChapters={}, quizBest=null, practiceDone={}, bookmarks={};
+try{var _sb=localStorage.getItem('ecgBookmarks');if(_sb)bookmarks=JSON.parse(_sb)||{};}catch(e){}
+function updateProgress(){var n=Object.keys(viewedChapters).length;
+  var pd=Object.keys(practiceDone).length, bm=Object.keys(bookmarks).length;
+  var qtxt=quizBest!==null?('best '+quizBest+' / 8'):'';
+  var _pt=document.getElementById('progTxt');if(_pt)_pt.textContent='Progress: '+n+' / 9 chapters viewed · Practice '+pd+' / 22 done'+(qtxt?' · Quiz: '+qtxt:'')+(examBest!==null?' · Exam best '+examBest+'/10':'')+(bm?' · ★ '+bm+' bookmarked':'')+' · bookmarks saved on this device';
+  document.querySelectorAll('#chapNav a[data-ch]').forEach(function(a){a.classList.toggle('done',!!viewedChapters[a.getAttribute('data-ch')])})}
+if('IntersectionObserver' in window){var io=new IntersectionObserver(function(entries){entries.forEach(function(en){if(en.isIntersecting&&en.target.id){viewedChapters[en.target.id]=1;updateProgress()}})},{rootMargin:'-30% 0px -55% 0px'});
+  ['ch1','ch2','ch3','ch4','ch5','ch6','ch7','ch8','ch9'].forEach(function(id){var el=document.getElementById(id);if(el)io.observe(el)})}
+
+window.addEventListener('resize',function(){drawBeat();if(!playing)drawScrolling();if(document.getElementById('tlWrap').classList.contains('show'))drawTwelve()});
+
+/* ============ BOOKMARKS, KEYBOARD CALIPERS, BACKGROUND TABS ============ */
+function refreshBookmark(){var b=document.getElementById('btnBookmark');if(!b)return;var on=!!bookmarks[cur.id];b.textContent=on?'★ Bookmarked as difficult':'☆ Bookmark difficult rhythm';b.classList.toggle('on',on)}
+document.getElementById('btnBookmark').onclick=function(){if(bookmarks[cur.id])delete bookmarks[cur.id];else bookmarks[cur.id]=1;try{localStorage.setItem('ecgBookmarks',JSON.stringify(bookmarks));}catch(e){} refreshBookmark();updateProgress();if(window.renderBookmarkList)renderBookmarkList();};
+var calSel='A';
+beatCv.addEventListener('keydown',function(e){var step=e.shiftKey?0.02:0.004;
+  if(e.key==='a'||e.key==='A'){calSel='A'}
+  else if(e.key==='b'||e.key==='B'){calSel='B'}
+  else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){var d=(e.key==='ArrowRight'?step:-step);if(calSel==='A')calA=Math.max(0,Math.min(1,calA+d));else calB=Math.max(0,Math.min(1,calB+d));drawBeat();e.preventDefault()}});
+document.addEventListener('visibilitychange',function(){lastTs=null}); /* returning from a background tab restarts the clock cleanly */
+select('nsr'); renderList(); requestAnimationFrame(loop);
 </script>
 
 <script>
