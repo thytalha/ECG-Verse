@@ -400,6 +400,31 @@ section[id], aside[id]{scroll-margin-top:16px}
 </div>
 </div>
 
+<div class="panel" id="markersPanel" style="margin-top:12px">
+<h2>Markers, intervals &amp; calipers — one frozen beat — <span id="frozenTopicName">Normal Sinus Rhythm</span></h2>
+<div>
+<label class="chk"><input type="checkbox" id="mkWaves" checked/> Waves (P·Q·R·S·T·U)</label>
+<label class="chk"><input type="checkbox" id="mkIntervals" checked/> Intervals (PR · QRS · QT · R–R)</label>
+<label class="chk"><input type="checkbox" id="mkSeg" checked/> Segments &amp; J point / ST</label>
+<label class="chk"><input type="checkbox" id="mkCal" checked/> Calipers (drag the two lines)</label>
+</div>
+<p class="small" id="freezeNote">Press <b>❄ Freeze beat &amp; measure</b> above and this diagram captures the actual beat that was on the monitor — not a redrawn copy.</p>
+<div class="anatbar" role="group" aria-label="Explore the parts of the beat">
+<button data-anat="P">P wave</button><button data-anat="QRS">QRS complex</button><button data-anat="ST">ST segment</button><button data-anat="T">T wave</button>
+</div>
+<p class="small" style="margin:0 0 8px">Tap a part above — or tap directly on the waveform — to see its physiology, normal duration and clinical significance. The chosen part is shaded on the beat.</p>
+<canvas class="ecg" id="ecgBeat" height="720" tabindex="0" aria-label="Frozen beat diagram with labelled markers and two draggable calipers. Keyboard: press A or B to choose a caliper, then use the left and right arrow keys to move it."></canvas>
+<div class="anatinfo" id="anatInfo"></div>
+<p class="small">Keyboard calipers: click the diagram, press <b>A</b> or <b>B</b> to choose a caliper, then move it with the <b>← →</b> arrow keys (Shift = bigger steps). Calipers: <b id="calRead">—</b> &nbsp;·&nbsp; <span id="calNote">At 25 mm/s: 1 small square = 1 mm = 40 ms · 1 large square = 5 mm = 200 ms.</span> The marker in <b style="color:var(--bad)">red</b> is the abnormal one for this condition.</p>
+<div style="overflow-x:auto"><table id="measureTable"></table></div>
+</div>
+
+<div class="panel" id="mpPanel" style="margin-top:12px">
+<h2>Measurement practice — measure first, then check</h2>
+<p class="small" style="margin-top:0">This exercise measures the <b>actual waveform</b> in the frozen-beat diagram above — your answer is never checked against a preset table of rhythm parameters. Freeze a beat, choose an interval, then drag the two calipers (or use the keyboard) onto the true start and end of that interval <i>on the trace itself</i>. The software converts your caliper distance with the same calibrated grid as the viewer (25 mm/s: 40 ms per small square · 50 mm/s: 20 ms), compares it with the interval measured from the waveform's own fiducial points, and tells you exactly which end you misplaced and by how much. Current rhythm: <b id="mpRhythm">current rhythm</b>. Note: AF has no true PR interval, and VF / flat-line rhythms have no measurable PR or QRS — the exercise will tell you so rather than invent a value.</p>
+<div class="controls" style="margin:4px 0 0"><label class="sans" style="font-size:13px">Interval to measure <select id="mpTarget"><option value="PR">PR interval</option><option value="QRS">QRS duration</option><option value="QT">QT interval</option><option value="RR">R–R interval</option></select></label><button id="mpCheck">✓ Check my caliper measurement</button><button id="mpReset">↺ Try another rhythm</button></div>
+<div class="mpres" id="mpResult" aria-live="polite"></div>
+</div>
 </main>
 
 <!-- FACTS -->
@@ -1316,6 +1341,265 @@ function loop(ts){
   requestAnimationFrame(loop);
 }
 
+/* ============ FROZEN BEAT + MARKERS ============ */
+/* Freeze captures the ACTUAL beat from the live monitor buffer: we locate the most
+   recent complete R peak in traceBuf and keep the raw samples around it (baseline
+   wander and all), so the diagram below shows the precise waveform that was on
+   screen — not a freshly generated representative beat. */
+var captured=null, anatSel=null;
+function captureBeat(){
+  captured=null;
+  if(cur.P.flat||cur.P.vf||cur.P.tors) return false;
+  var buf=traceBuf; if(buf.length<SAMPLE_RATE*4) return false;
+  var rrS=rrBase(cur), winBack=Math.round(0.36*SAMPLE_RATE);
+  var searchEnd=buf.length-Math.round(1.25*SAMPLE_RATE);
+  var span=Math.max(60,Math.round(rrS*SAMPLE_RATE)), best=-1, bestV=-1e9;
+  for(var i=Math.max(0,searchEnd-span);i<searchEnd;i++){if(buf[i]>bestV){bestV=buf[i];best=i}} /* R peak = tallest positive peak; a deep S or a negative artefact can no longer be mistaken for it */
+  if(best<winBack) return false;
+  var start=best-winBack, end=Math.min(buf.length,best+Math.round(1.7*SAMPLE_RATE));
+  captured={id:cur.id,lead:lead,t0ms:-(winBack)/SAMPLE_RATE*1000,samples:buf.slice(start,end)};
+  return true;
+}
+function traceSample(ms){
+  var v=beatSample(ms);
+  var isCap=!!(captured&&captured.id===cur.id&&captured.lead===lead);
+  if(isCap){ if(v===null){var rrS=rrBase(cur);v=streamV(cur,lead,Math.round(100/rrS)*rrS+0.35+ms/1000);} }
+  else if(ms<-430||ms>980){var rrS2=rrBase(cur);v=streamV(cur,lead,Math.round(100/rrS2)*rrS2+0.35+ms/1000);}
+  return v;
+}
+/* The one beat the frozen diagram teaches: for ectopy it is the ectopic beat
+   itself (the wide PVC, the early PAC), and for complete heart block it is
+   the ventricular escape beat on its own — P waves march independently and
+   no single P belongs to it, so none is drawn attached to it. */
+function beatParams(){
+  var P=cur.P;
+  if(P.ectopic==='pvc') return mk({pAmp:0,qrsW:160,rAmp:1.25,tAmp:-.45,qt:P.qt});
+  if(P.ectopic==='pac') return mk({pAmp:.27,pr:120,qrsW:90,rAmp:1.02,tAmp:.27,qt:P.qt});
+  if(P.chb) return mk({pAmp:0,qrsW:P.qrsW,rAmp:P.rAmp,tAmp:P.tAmp,qt:P.qt});
+  return P;
+}
+function beatSample(ms){
+  if(captured&&captured.id===cur.id&&captured.lead===lead){
+    var pos=(ms-captured.t0ms)/(1000/SAMPLE_RATE), i=Math.floor(pos);
+    if(i<0||i>=captured.samples.length-1) return null;
+    var f=pos-i; return captured.samples[i]*(1-f)+captured.samples[i+1]*f;
+  }
+  var BP=beatParams(), r=(BP===cur.P)?cur:{P:BP,id:''};
+  FROZEN=true; var vv=beatV(r,lead,ms/1000); FROZEN=false; return vv;
+}
+function drawBeat(){
+  var s=setupCanvas(beatCv,720),ctx=s.ctx;
+  var H=s.h, W=s.w;
+  var P=beatParams(), pr=P.pr||160, qrs=P.qrsW, qt=P.qt;
+  var rrMs=rrBase(cur)*1000;
+  /* CALIBRATION — one physical system, magnified like a lens over the paper.
+     The frozen view is a uniformly magnified sheet of the same ECG paper:
+     every small square is still exactly 1 mm of paper = 40 ms at 25 mm/s
+     (20 ms at 50 mm/s) across, and 0.1 mV high at exactly 10 mm/mV — the
+     grid, the trace, the calipers and the brackets all derive from the one
+     pxPerMs below, so a measurement taken on screen is true. The window is
+     deliberately narrow (~1.3 s) and the beat is drawn ONCE, large and
+     centred: outside the beat itself the strip runs as flat baseline, so no
+     second beat can crowd the labels. Each label owns a private horizontal
+     lane (no two labels share a lane), each leader is one short straight
+     line ending in a dot on its exact point, and leaders sit at
+     x-positions that can never cross. S and J point — only ~20-40 ms apart
+     on the trace — are pulled far apart as labels: S sits in a lane well
+     below-LEFT with a leader to the S nadir (green), the J point in a lane
+     well below-RIGHT and further down with a leader to the exact end of
+     the QRS on the baseline (orange). */
+  var mL=W<420?10:20, mR=W<420?10:20, drawW=W-mL-mR;
+  var msPerSq=(paper===50?20:40);
+  var targetWin=(paper===50?980:1280);
+  var pxPerMs=Math.min(drawW/targetWin,(paper===50?0.60:0.30));
+  var winMs=drawW/pxPerMs;
+  var pxmmB=pxPerMs*msPerSq; /* screen px per small square (1 mm of paper) */
+  var t0=-Math.round(winMs*0.42), t1=t0+winMs;
+  function X(ms){return mL+(ms-t0)*pxPerMs}
+  var midY=296, scale=pxmmB*10; /* 10 small squares per mV = 10 mm/mV */
+  drawGridPx(ctx,W,H,pxmmB);
+  var showW=document.getElementById('mkWaves').checked, showI=document.getElementById('mkIntervals').checked, showS=document.getElementById('mkSeg').checked, showC=document.getElementById('mkCal').checked;
+  var abn=cur.abn, m=leadMod(cur,lead);
+  var fs=W<420?10.5:11.5, fontStr='bold '+fs+'px Verdana';
+  ctx.textAlign='center';
+  function pill(cx,cy,txt,color){
+    var f=fontStr; ctx.font=f; var wd=ctx.measureText(txt).width+16;
+    if(wd>W-12){var nf=Math.max(8,fs*(W-12)/wd); f='bold '+nf.toFixed(1)+'px Verdana'; ctx.font=f; wd=ctx.measureText(txt).width+16}
+    cx=Math.max(wd/2+6,Math.min(W-wd/2-6,cx)); /* a pill is NEVER cut off at an edge */
+    var ht=20; ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(cx-wd/2,cy-ht/2,wd,ht,10); else ctx.rect(cx-wd/2,cy-ht/2,wd,ht);
+    ctx.fillStyle='rgba(255,255,255,.98)'; ctx.fill(); ctx.strokeStyle=color; ctx.lineWidth=1.2; ctx.stroke();
+    ctx.fillStyle=color; ctx.fillText(txt,cx,cy+fs*0.36); return wd;
+  }
+  function dot(x,y,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,3.4,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.4;ctx.stroke()}
+  function bracket(x1,x2,y,txt,color){if(x2-x1<8)return;ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.moveTo(x1,y-5);ctx.lineTo(x1,y+5);ctx.moveTo(x2,y-5);ctx.lineTo(x2,y+5);ctx.stroke();pill((x1+x2)/2,y+17,txt,color)}
+  function calipers(){if(!showC)return;var ax=mL+calA*drawW, bx=mL+calB*drawW;
+    /* calipers live only in the trace zone: below the R-R strip, above the
+       interval brackets; the opaque label pills are drawn after them, so a
+       red line can never strike through label text */
+    var yTop=58, yBot=560;
+    [ax,bx].forEach(function(x){ctx.strokeStyle=getCss('--accent2');ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,yTop+12);ctx.lineTo(x,yBot);ctx.stroke();ctx.fillStyle=getCss('--accent2');ctx.beginPath();ctx.moveTo(x-7,yTop);ctx.lineTo(x+7,yTop);ctx.lineTo(x,yTop+12);ctx.fill();ctx.beginPath();ctx.arc(x,yBot,3.5,0,7);ctx.fill()});
+    var msApart=Math.abs(calB-calA)*drawW/pxPerMs, sqMs=(paper===50?20:40), lgMs=(paper===50?100:200);
+    document.getElementById('calRead').textContent='Calipers measure '+Math.round(msApart)+' ms ('+(msApart/sqMs).toFixed(1)+' small squares · '+(msApart/lgMs).toFixed(2)+' large squares)';}
+  beatCv._mL=mL; beatCv._drawW=drawW; beatCv._pxPerMs=pxPerMs; beatCv._t0=t0;
+  /* --- flat / chaotic rhythms have no single beat to label --- */
+  if(P.flat||P.vf){
+    ctx.strokeStyle=getCss('--trace');ctx.lineWidth=2.2;ctx.lineJoin='round';ctx.beginPath();
+    for(var fms=t0;fms<=t1;fms+=4){var fv=P.flat?0.012*Math.sin(fms/90):streamV(cur,lead,8+fms/1000);var fx=X(fms),fy=midY-fv*scale;if(fms===t0)ctx.moveTo(fx,fy);else ctx.lineTo(fx,fy)}
+    ctx.stroke();
+    calipers();
+    pill(W/2,midY+88,P.flat?'No electrical activity — flat line':'Chaotic activity — no identifiable waves',getCss('--bad'));
+    ctx.textAlign='left'; return;
+  }
+  if(P.tors){ /* torsades has no ordinary QRS to annotate — draw the twisting strip itself */
+    ctx.strokeStyle=getCss('--trace');ctx.lineWidth=2.2;ctx.lineJoin='round';ctx.beginPath();
+    for(var tms=t0;tms<=t1;tms+=6){var tv=streamV(cur,lead,40+tms/1000);var tx=X(tms),ty=midY-tv*scale;if(tms===t0)ctx.moveTo(tx,ty);else ctx.lineTo(tx,ty)}
+    ctx.stroke();
+    calipers();
+    pill(W/2,midY+96,'Polymorphic VT — the QRS amplitude twists around the baseline; there is no single beat to measure',getCss('--bad'));
+    ctx.textAlign='left'; return;
+  }
+  /* --- fiducial points measured from the waveform actually drawn (captured samples when frozen) --- */
+  var F=fiducials();
+  var pos;
+  if(F){pos={pOn:F.pOn,pPk:F.pPk,qOn:F.qrsOn,rMs:F.rMs,qOff:F.qrsOff,tPk:F.tPk,tEnd:F.tEnd,nextR:F.nextR,rNeg:!!F.rNeg,
+    prV:(F.pOn!=null?Math.round(F.qrsOn-F.pOn):null),qrsV:Math.round(F.qrsOff-F.qrsOn),qtV:(F.tEnd!=null?Math.round(F.tEnd-F.qrsOn):null),rrV:(F.nextR!=null?Math.round(F.nextR-F.rMs):Math.round(rrMs))};}
+  else{var fOn=-Math.round(qrs*0.45), prOK=!/^—|^Varies/.test(cur.pr); pos={pOn:(prOK?fOn-pr:null),pPk:(prOK?fOn-pr+50:null),qOn:fOn,rMs:0,qOff:fOn+qrs,tPk:qt-qrs*0.45-(70+0.55*(P.tW||90)*(P.tako?1.5:1)),tEnd:fOn+qt,nextR:rrMs,prV:(prOK?pr:null),qrsV:qrs,qtV:qt,rrV:Math.round(rrMs)};}
+  pos.rrV=Math.round(rrMs); pos.nextR=pos.rMs+pos.rrV; /* the R–R shown is the interval of the stated rate */
+  /* --- the S nadir and Q nadir, found on the trace itself: S is the deepest
+         point AFTER the R peak and BEFORE the J point; the J point is qrsOff,
+         where the trace is back on the baseline. They are different points
+         and are labelled from opposite sides so they can never be confused. --- */
+  var sMs=null,sVal=0,qMs=null,qVal=0, mm2, vv2;
+  sVal=1e9; for(mm2=pos.rMs;mm2<=pos.qOff;mm2+=2){vv2=traceSample(mm2); if(vv2!==null&&vv2!==undefined&&vv2<sVal){sVal=vv2;sMs=mm2}}
+  if(sMs==null||sVal>-0.04){sMs=null;sVal=0}
+  qVal=1e9; for(mm2=pos.qOn;mm2<=pos.rMs;mm2+=2){vv2=traceSample(mm2); if(vv2!==null&&vv2!==undefined&&vv2<qVal){qVal=vv2;qMs=mm2}}
+  if(qMs==null||qVal>-0.04){qMs=null;qVal=0}
+  /* --- interactive anatomy: shade the selected part of the beat --- */
+  if(anatSel){
+    var ranges={P:[(pos.pOn||pos.qOn-160)-25,pos.qOn],QRS:[pos.qOn-12,pos.qOff+14],ST:[pos.qOff,(pos.tPk||pos.qOff+120)-45],T:[(pos.tPk||400)-95,(pos.tPk||400)+115]}, rg=ranges[anatSel];
+    if(rg){ctx.fillStyle='rgba(37,99,235,.10)';ctx.fillRect(X(rg[0]),58,X(rg[1])-X(rg[0]),560-58);
+    ctx.strokeStyle='rgba(37,99,235,.45)';ctx.lineWidth=1;ctx.strokeRect(X(rg[0]),58,X(rg[1])-X(rg[0]),560-58);}
+  }
+  /* --- ONE beat only: the trace is drawn for this beat alone; before the P
+         wave and after the T (or U) wave the strip runs as flat baseline, so
+         no neighbouring beat ever enters the diagram --- */
+  var cutHi=(pos.tEnd!=null?pos.tEnd:pos.qOn+qt)+(P.uAmp?330:180);
+  var cutLo=(pos.pOn!=null?pos.pOn:pos.qOn-160)-150;
+  var overlap=(pos.nextR!=null&&pos.nextR<=cutHi+60); /* very fast rhythms genuinely overlap — draw them whole */
+  ctx.strokeStyle=getCss('--trace');ctx.lineWidth=2.4;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
+  var penUp=true;
+  for(var ms=t0;ms<=t1;ms+=2){var v; if(!overlap&&(ms>cutHi||ms<cutLo))v=0; else v=traceSample(ms); var x=X(ms); if(v===null||v===undefined){penUp=true;continue} var y=midY-v*scale; if(penUp){ctx.moveTo(x,y);penUp=false}else ctx.lineTo(x,y)}
+  ctx.stroke();
+  /* dashed marker for the next R when it falls inside the window (fast rates) */
+  var nextVisible=(pos.nextR!=null&&X(pos.nextR)<W-mR-4);
+  if(nextVisible){ctx.strokeStyle=getCss('--muted');ctx.lineWidth=1.2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(X(pos.nextR),midY-72);ctx.lineTo(X(pos.nextR),midY+42);ctx.stroke();ctx.setLineDash([]);}
+  var acc=getCss('--accent'), bad=getCss('--bad'), amb=getCss('--amber');
+  function col(key){return abn===key?bad:acc}
+  function traceY(atMs){var tv2=traceSample(atMs);return midY-(tv2||0)*scale}
+  /* --- interval brackets, each in its own reserved strip: R-R alone at the
+         top (running to the right edge with an arrow when the next beat is
+         outside this one-beat window), QRS / PR / QT stacked at the bottom --- */
+  if(showI){
+    var rrX1=X(pos.rMs), rrX2=nextVisible?X(pos.nextR):W-mR-2;
+    ctx.strokeStyle=col('R–R');ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(rrX1,26);ctx.lineTo(rrX2,26);ctx.moveTo(rrX1,21);ctx.lineTo(rrX1,31);ctx.stroke();
+    if(nextVisible){ctx.beginPath();ctx.moveTo(rrX2,21);ctx.lineTo(rrX2,31);ctx.stroke();}
+    else{ctx.fillStyle=col('R–R');ctx.beginPath();ctx.moveTo(rrX2,26);ctx.lineTo(rrX2-9,21.5);ctx.lineTo(rrX2-9,30.5);ctx.closePath();ctx.fill();}
+    pill((rrX1+rrX2)/2,43,'R–R '+pos.rrV+' ms',col('R–R'));
+    bracket(X(pos.qOn),X(pos.qOff),576,'QRS '+pos.qrsV+' ms',col('QRS'));
+    if(pos.prV!=null&&pos.pOn!=null)bracket(X(pos.pOn),X(pos.qOn),620,'PR '+pos.prV+' ms',col('PR'));
+    if(pos.qtV!=null&&pos.tEnd!=null){var qtcC=qtcCalc(pos.qtV,pos.rrV); bracket(X(pos.qOn),X(pos.tEnd),664,isNaN(parseInt(cur.qtc))?('QT '+pos.qtV+' ms'):('QT '+pos.qtV+' ms → QTc '+qtcC+' ms'),col('QT'));}
+  }
+  /* calipers under the labels, so a caliper line can never strike through label text */
+  calipers();
+  /* --- labels: every label owns a private lane. Above the trace, top to
+         bottom: R, P, T (and U when present). Below the trace, top to
+         bottom: Q, PR segment, S (pulled LEFT), J point (pulled RIGHT and
+         one lane deeper), ST segment. Because the beat is zoomed, each pill
+         sits almost directly above/below its own point, so every leader is
+         short, straight, and ends in a dot on the exact point — and since
+         no two leaders share an x-range at the same heights, none cross. --- */
+  var LBL=[];
+  function addLbl(txt,color,ax,ay,cx,cy){LBL.push({txt:txt,color:color,ax:ax,ay:ay,cx:cx,cy:cy})}
+  if(showW){
+    if(!pos.rNeg)addLbl('R wave',col('QRS'),X(pos.rMs),traceY(pos.rMs),X(pos.rMs),100); /* no upright R exists in a predominantly negative complex (rS/QS in this lead) — the nadir is labelled S, never R */
+    if(pos.pPk!=null)addLbl('P wave',col('P wave'),X(pos.pPk),traceY(pos.pPk),X(pos.pPk),144);
+    if(pos.tPk!=null)addLbl('T wave',col('T wave'),X(pos.tPk),traceY(pos.tPk),X(pos.tPk),188);
+    if(P.delta){var dMs=pos.rMs-(P.qrsW||130)*0.35; addLbl('Delta wave',col('PR'),X(dMs),traceY(dMs),X(dMs),232);} /* delta anchor = centre of the slurred upstroke itself (the delta gaussian sits at −0.35·QRS from the R peak) */
+    if(P.uAmp&&pos.tPk!=null)addLbl('U wave',col('U wave'),X(pos.tPk+230),traceY(pos.tPk+230),X(pos.tPk+230),232);
+    if(qMs!=null&&!pos.rNeg&&Math.abs(qVal)<=2.5*Math.abs(traceSample(pos.rMs)||0))addLbl('Q wave',col('QRS'),X(qMs),traceY(qMs),X(qMs)-8,364); /* no Q label on a negative complex (its nadir is the S/QS, already labelled S), and none when the "q" found is really the main QS deflection dwarfing a tiny terminal r (aVR) — a genuine Q, even a deep HCM/MI one, stays within ~2× of its R */
+    if(sMs!=null)addLbl('S wave',col('QRS'),X(sMs),traceY(sMs),X(sMs)-78,444); /* S: below-LEFT, green, leader up-right to the nadir */
+  }
+  if(showS){
+    /* PR SEGMENT — by definition the flat stretch from the END of the P wave
+       to the START of the QRS. It is NOT the midpoint of the PR interval
+       (that point sits inside the P wave, and an earlier version anchored
+       the label there — in WPW the leader then wandered onto the QRS).
+       Find the true end of the P wave on the trace itself: walk forward
+       from the P peak until the trace returns to the baseline. */
+    if(pos.pPk!=null){
+      var pkV=traceSample(pos.pPk), aThr=Math.max(0.018,Math.abs(pkV||0)*0.12), pEnd=null, mm3;
+      for(mm3=pos.pPk+4;mm3<pos.qOn;mm3+=2){var pv3=traceSample(mm3); if(pv3!==null&&pv3!==undefined&&Math.abs(pv3)<aThr){pEnd=mm3;break}}
+      var prSegMs;
+      if(pEnd!=null){prSegMs=(pEnd+pos.qOn)/2; /* midpoint of the true segment: P end → QRS onset */}
+      else{ /* no isoelectric gap at all — WPW / very short PR: the P wave
+               merges straight into the delta slur, so the segment is
+               effectively absent. Anchor on the shoulder where the P wave
+               ends and the delta upstroke begins (the lowest point between
+               the P peak and the QRS onset), immediately before the QRS —
+               never on the P peak and never on the QRS itself. */
+        var bMs=pos.qOn-4,bV=1e9; for(mm3=pos.pPk+10;mm3<=pos.qOn-2;mm3+=2){var qv3=traceSample(mm3); if(qv3!==null&&qv3!==undefined&&Math.abs(qv3)<bV){bV=Math.abs(qv3);bMs=mm3}} prSegMs=bMs;
+      }
+      addLbl('PR segment',col('PR'),X(prSegMs),traceY(prSegMs),X(prSegMs),408);
+    }
+    addLbl('J point',abn==='J point'?bad:amb,X(pos.qOff),traceY(pos.qOff),X(pos.qOff)+78,504); /* J: below-RIGHT, deeper lane, orange, leader up-left to the exact QRS end on the baseline */
+    /* ST SEGMENT — by definition from the J point to the ONSET of the T
+       wave, not to its peak. The T onset is derived from the T width the
+       waveform is actually built with (peak − 0.9·T-width ≈ 2σ of the T
+       gaussian). Where the ST segment is almost absent (hypercalcaemia,
+       short QT) the anchor sits just after the J point instead of riding
+       up the T wave's upstroke. */
+    var stMid;
+    if(pos.tPk!=null){var tWeff=(P.tW||90)*(P.tako?1.5:1), tOnMs=Math.max(pos.qOff+8,pos.tPk-0.9*tWeff); stMid=(tOnMs-pos.qOff>=16)?(pos.qOff+tOnMs)/2:pos.qOff+6;}
+    else stMid=pos.qOff+60;
+    var stTxt='ST segment'+(m.st?' ('+(m.st>0?'↑ ':'↓ ')+Math.abs(m.st).toFixed(1)+' mm)':'');
+    addLbl(stTxt,abn==='ST'?bad:amb,X(stMid),traceY(stMid),X(stMid)+30,540);
+  }
+  /* --- ordering sweep for the below-trace labels: pill left-to-right order
+         must match anchor left-to-right order, otherwise two leaders cross
+         and each pill looks as if it points at the other's wave (this is
+         how "PR segment" once appeared to point at the S wave). Walk the
+         below-trace pills in anchor order and push each pill just far
+         enough right that it clears its neighbour whenever their lanes
+         are close enough to collide; then clamp the chain back inside
+         the canvas from the right. Leaders stay short and uncrossed. --- */
+  LBL.forEach(function(L){ctx.font=fontStr;L.wd=ctx.measureText(L.txt).width+16});
+  var below=LBL.filter(function(L){return L.cy>midY}).sort(function(a,b){return a.ax-b.ax});
+  for(var bi=1;bi<below.length;bi++){var pvL=below[bi-1],cuL=below[bi]; if(Math.abs(cuL.cy-pvL.cy)<56){var needCx=pvL.cx+(pvL.wd+cuL.wd)/2+6; if(cuL.cx<needCx)cuL.cx=needCx;}}
+  for(var bj=below.length-1;bj>=0;bj--){var Lb=below[bj],mxCx=W-Lb.wd/2-6; if(Lb.cx>mxCx){var shb=Lb.cx-mxCx; Lb.cx=mxCx; if(bj>0&&Math.abs(Lb.cy-below[bj-1].cy)<56)below[bj-1].cx-=shb;}}
+  LBL.forEach(function(L){
+    ctx.strokeStyle=L.color;ctx.lineWidth=1.1;ctx.globalAlpha=.8;ctx.beginPath();
+    ctx.moveTo(L.ax,L.ay);ctx.lineTo(L.cx,L.cy+(L.ay>L.cy?11:-11));ctx.stroke();ctx.globalAlpha=1;
+    dot(L.ax,L.ay,L.color);
+  });
+  LBL.forEach(function(L){pill(L.cx,L.cy,L.txt,L.color)});
+  ctx.textAlign='left';
+}
+var dragCal=null, downX=null, downY=null;
+function calGeom(){return{mL:beatCv._mL||46,dw:beatCv._drawW||Math.max(60,beatCv.clientWidth-64)}}
+function moveCal(e){if(!dragCal)return;var rect=beatCv.getBoundingClientRect();var g=calGeom();var f=(e.clientX-rect.left-g.mL)/g.dw;f=Math.max(0,Math.min(1,f));if(dragCal==='A')calA=f;else calB=f;drawBeat()}
+beatCv.addEventListener('pointerdown',function(e){var rect=beatCv.getBoundingClientRect();var x=e.clientX-rect.left;var g=calGeom();var ax=g.mL+calA*g.dw,bx=g.mL+calB*g.dw;downX=e.clientX;downY=e.clientY;
+  /* generous 26px touch target around each caliper line; a tap anywhere else explores the beat's anatomy */
+  if(Math.min(Math.abs(x-ax),Math.abs(x-bx))<26){dragCal=(Math.abs(x-ax)<Math.abs(x-bx))?'A':'B';try{beatCv.setPointerCapture(e.pointerId)}catch(err){} moveCal(e)}else dragCal=null});
+beatCv.addEventListener('pointermove',moveCal);
+beatCv.addEventListener('pointerup',function(e){var wasDrag=dragCal;dragCal=null;
+  if(!wasDrag&&downX!==null&&Math.abs(e.clientX-downX)<8&&Math.abs(e.clientY-downY)<8){
+    var rect=beatCv.getBoundingClientRect(), g=calGeom(), ms=(beatCv._t0||-360)+((e.clientX-rect.left-g.mL)/(beatCv._pxPerMs||1));
+    var P=cur.P, pr=P.pr||160, qrs=P.qrsW, tPosMs=qrs*0.55+P.qt*0.62, key=null;
+    if(ms>=-(pr+90)&&ms<-25)key='P'; else if(ms>=-45&&ms<qrs*0.6+25)key='QRS'; else if(ms>=qrs*0.55&&ms<tPosMs-45)key='ST'; else if(ms>=tPosMs-95&&ms<tPosMs+130)key='T';
+    if(key)setAnatomy(anatSel===key?null:key);
+  }
+  downX=null;downY=null});
+
 /* ============ UI BUILD ============ */
 var SYNONYMS={af:['atrial fibrillation'],afib:['atrial fibrillation'],mi:['myocardial infarction','infarct','stemi','nstemi'],wpw:['wolff-parkinson-white','wolff','pre-excitation','delta wave'],bbb:['bundle branch block'],lbbb:['left bundle branch block'],rbbb:['right bundle branch block'],'heart block':['av block','atrioventricular'],chb:['complete heart block'],svt:['supraventricular tachycardia'],vt:['ventricular tachycardia'],vf:['ventricular fibrillation'],flutter:['atrial flutter'],stemi:['myocardial infarction','st elevation'],nstemi:['myocardial infarction']};
 function rhythmMatches(r,q){
@@ -1496,6 +1780,18 @@ function nextQ(){clearInterval(qTimerInt);document.getElementById('qTimer').text
 document.getElementById('qStart').onclick=startQuiz;
 
 
+/* ============ INTERACTIVE ECG ANATOMY ============ */
+var ANAT={
+P:{t:'P wave — atrial depolarisation',phys:'<b>Physiology:</b> the SA node fires and the impulse spreads cell-to-cell across both atria, which then contract and top up ventricular filling (the atrial kick contributes roughly a fifth of filling).',dur:'<b>Normal:</b> under 120 ms wide and under 2.5 mm (0.25 mV) tall in lead II; upright in II, inverted in aVR.',sig:'<b>Clinical significance:</b> tall and peaked suggests right atrial enlargement; wide and notched suggests left atrial enlargement; absent P waves with an irregularly irregular rhythm mean atrial fibrillation; an inverted P just before, inside or just after the QRS points to a junctional rhythm.'},
+QRS:{t:'QRS complex — ventricular depolarisation',phys:'<b>Physiology:</b> after the AV-nodal delay the impulse races down the bundle of His, both bundle branches and the Purkinje network, so the ventricles depolarise almost simultaneously from apex to base and contract. Q is the first downward deflection, R the first upward one, S the downward deflection after R.',dur:'<b>Normal:</b> under 120 ms (3 small squares); small septal q waves are normal in the lateral leads.',sig:'<b>Clinical significance:</b> a wide QRS means slow cell-to-cell spread — bundle branch block, a ventricular rhythm, pacing, or hyperkalaemia. Tall voltages suggest ventricular hypertrophy; pathological Q waves mark completed infarction.'},
+ST:{t:'ST segment — the plateau',phys:'<b>Physiology:</b> the segment between the end of depolarisation (the J point) and the start of repolarisation, while the ventricles sit in the plateau phase of the action potential, fully contracted. It is normally level with the TP baseline.',dur:'<b>Normal:</b> isoelectric, within about 1 mm of the baseline; deviation is measured at the J point against the TP segment.',sig:'<b>Clinical significance:</b> territorial elevation with reciprocal depression is STEMI until proven otherwise; diffuse concave elevation with PR depression suggests pericarditis; horizontal or downsloping depression suggests ischaemia, strain or digoxin effect.'},
+T:{t:'T wave — ventricular repolarisation',phys:'<b>Physiology:</b> the ventricles reset electrically — repolarisation sweeping from epicardium back towards endocardium — which is why the T wave normally points the same way as the QRS. The QT interval (start of QRS to end of T) is the ventricles\u2019 total electrical systole.',dur:'<b>Normal:</b> upright in leads with a tall R wave; QTc under 450 ms in men and under 470 ms in women.',sig:'<b>Clinical significance:</b> tall, narrow, tented T waves are the earliest sign of hyperkalaemia; deep inversion suggests ischaemia, Wellens syndrome or strain; a prolonged QT (drugs, electrolytes, congenital) sets up torsades de pointes.'}};
+function setAnatomy(key){anatSel=key;var box=document.getElementById('anatInfo');
+  document.querySelectorAll('.anatbar button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-anat')===key)});
+  if(!key||!ANAT[key]){box.className='anatinfo';box.innerHTML='';drawBeat();return}
+  var a=ANAT[key];box.className='anatinfo show';box.innerHTML='<h3>'+a.t+'</h3><p>'+a.phys+'</p><p>'+a.dur+'</p><p>'+a.sig+'</p>';drawBeat()}
+document.querySelectorAll('.anatbar button').forEach(function(b){b.onclick=function(){setAnatomy(anatSel===b.getAttribute('data-anat')?null:b.getAttribute('data-anat'))}});
+
 /* ============ FULL 12-LEAD GRID ============ */
 var tlCells={}, tlTimer=null;
 (function(){var grid=document.getElementById('tlGrid');
@@ -1520,6 +1816,93 @@ function drawTwelve(){Object.keys(tlCells).forEach(function(k){var cv=tlCells[k]
   var ci=document.getElementById('tlCalInfo'); if(ci)ci.textContent=paper+' mm/s · 10 mm/mV · 1 mV calibration = 10 mm · small square 1 mm = '+(paper===50?20:40)+' ms · large square 5 mm = '+(paper===50?100:200)+' ms';}
 document.getElementById('btnTwelve').onclick=function(){var wrap=document.getElementById('tlWrap');var show=!wrap.classList.contains('show');wrap.classList.toggle('show',show);this.classList.toggle('on',show);
   if(show){drawTwelve();tlTimer=setInterval(drawTwelve,700)}else{clearInterval(tlTimer);tlTimer=null}};
+
+/* ============ MEASUREMENT PRACTICE ============ */
+/* Fiducial points measured from the waveform actually drawn in the frozen view
+   (captured live samples when a beat is frozen): R = tallest positive peak;
+   onsets/offsets = threshold crossings around it; P onset, T end and the next R
+   are found the same way. Nothing here reads the rhythm's parameter table. */
+function fiducials(){
+  var P=beatParams(); if(P.flat||P.vf||P.tors) return null;
+  function S(ms){var v=traceSample(ms);return (v===null||v===undefined)?0:v}
+  var rFrom=P.spike?-5:-120, rPk=-1e9, rMs=0, ms, v;
+  for(ms=rFrom;ms<=140;ms+=2){v=S(ms);if(v>rPk){rPk=v;rMs=ms}}
+  var qrsW=P.qrsW||90, thr=Math.max(0.025*rPk,0.012), on, off, negQRS=false;
+  if(rPk<0.15){ /* predominantly negative QRS in this lead (the rS complex of
+       LAFB / bifascicular block in lead II, or any complex in aVR): there
+       is no upright R to find. Anchor the complex on its deep nadir with
+       the stated width, and flag it so the diagram labels the nadir as
+       the S wave and does NOT plant an "R wave" dot in the middle of the
+       S descent. If there is no deep deflection either, there is no
+       measurable beat here — return null as before. */
+    var nPk=1e9, nMs=0; for(ms=rFrom;ms<=140;ms+=2){v=S(ms); if(v<nPk){nPk=v;nMs=ms}}
+    if(nPk>=-0.3) return null;
+    negQRS=true; rMs=nMs; on=rMs-Math.round(qrsW*0.55); off=on+qrsW;
+  }
+  if(P.delta){ /* pre-excitation: the delta wave leaves the baseline with no
+       isoelectric gap, so the QRS onset is the foot of the delta slur —
+       anchored on the stated width, as a machine template match would do */
+    on=rMs-Math.round(qrsW/2); off=on+qrsW;
+  } else if(negQRS){ /* on/off already anchored on the nadir above */
+  } else {
+    /* onset: walk back from R until the trace has hugged the baseline for a
+       sustained 12 ms — the brief zero-crossing between q and R (or R and S)
+       must not be mistaken for the edge of the complex */
+    on=rMs; var run=0, a;
+    for(a=rMs;a>rMs-320;a-=2){ if(Math.abs(S(a))<thr){run+=2; if(run>=12){on=a+run;break}} else {run=0; on=a} }
+    if(a<=rMs-320) on=rMs-320;
+    /* offset (the J point): from the last QRS deflection, walk forward until
+       the trace flattens onto the ST segment */
+    var sN=rMs, sV=1e9, b;
+    for(b=rMs;b<=rMs+qrsW;b+=2){var sv=S(b); if(sv<sV){sV=sv;sN=b}}
+    var jFrom=(sV<-0.04? sN : rMs+18);
+    off=jFrom; var firstFlat=null, flat=0;
+    for(b=jFrom;b<rMs+340;b+=2){ var sl=Math.abs(S(b+10)-S(b-10))/20; if(sl<0.0035){ if(firstFlat===null)firstFlat=b; flat+=2; if(flat>=8){off=firstFlat; break} } else { flat=0; firstFlat=null; off=b } }
+    if(off-on<30||Math.abs((off-on)-qrsW)>8){ on=rMs-Math.round(qrsW*0.45); off=on+qrsW; }
+  }
+  var res={rMs:rMs,rPk:rPk,qrsOn:on,qrsOff:off,pOn:null,pPk:null,tPk:null,tEnd:null,nextR:null,rNeg:negQRS};
+  var pjF=leadProj({P:P,id:''},lead), pSign=(P.pAmp||0)*pjF.p;
+  if(P.pAmp&&Math.abs(P.pAmp)>0.03){var pp=-1e9,pm=null,c,d;for(c=on-330;c<on-30;c+=2){v=pSign<0?-S(c):S(c);if(v>pp){pp=v;pm=c}}
+    if(pm!=null&&pp>0.04){res.pPk=pm;var pt=pp*0.06;res.pOn=pm;for(d=pm;d>on-370;d-=2){res.pOn=d;if(Math.abs(S(d))<pt)break}
+      if(P.pr>0&&Math.abs((on-res.pOn)-P.pr)>7)res.pOn=on-P.pr;}}
+  var mF=leadMod(cur,lead), negT=((P.tAmp||0)*mF.tScale*pjF.t)<0, tp=-1e9, tm=null, e, f;
+  var tLim=on+(P.qt||400)+60; /* the T search never runs into a U wave */
+  for(e=off+40;e<Math.min(off+580,tLim);e+=3){v=negT?-S(e):S(e);if(v>tp){tp=v;tm=e}}
+  if(tm!=null&&tp>0.05){res.tPk=tm;var tt2=tp*0.10;res.tEnd=tm;for(f=tm;f<tm+430;f+=3){res.tEnd=f;if((negT?-S(f):S(f))<tt2)break}
+    if(Math.abs((res.tEnd-on)-(P.qt||400))>8)res.tEnd=on+(P.qt||400);}
+  for(ms=rMs+280;ms<rMs+1750;ms+=3){v=S(ms);if(v>0.55*rPk&&v>=S(ms-3)&&v>S(ms+3)){res.nextR=ms;break}}
+  if(!P.fib){var rrA=Math.round(rrBase(cur)*1000); if(res.nextR==null||Math.abs((res.nextR-rMs)-rrA)>0.3*rrA)res.nextR=rMs+rrA;}
+  return res;
+}
+document.getElementById('mpCheck').onclick=function(){
+  var res=document.getElementById('mpResult'), target=document.getElementById('mpTarget').value;
+  var F=fiducials();
+  if(!F){res.innerHTML='<p><span class="no">✗ Not measurable:</span> '+cur.name+' has no single organised beat to measure — there is no PR, QRS or QT to find on a chaotic or absent trace, and this exercise will not invent one. Use ↺ to load a measurable rhythm.</p>';return}
+  var ref=null;
+  if(target==='PR'){
+    if(F.pOn==null){res.innerHTML='<p><span class="no">✗ PR is not measurable in '+cur.name+'</span> — there is no consistent P wave before the QRS, so there is no true PR interval (in AF, any quoted “PR” is invented). Measure the QRS, QT or an R–R instead.</p>';return}
+    ref={s:F.pOn,e:F.qrsOn,n:'PR interval',sName:'the first deviation of the P wave from the baseline',eName:'the first deflection of the QRS complex'};
+  } else if(target==='QRS'){ ref={s:F.qrsOn,e:F.qrsOff,n:'QRS duration',sName:'the very first deflection of the QRS, however small',eName:'the J point, where the QRS ends and the ST segment begins'};
+  } else if(target==='QT'){
+    if(F.tEnd==null){res.innerHTML='<p><span class="no">✗ QT is not measurable here</span> — no clear T-wave end can be found on this waveform. Try the QRS or an R–R.</p>';return}
+    ref={s:F.qrsOn,e:F.tEnd,n:'QT interval',sName:'the onset of the QRS',eName:'the point where the T wave finally returns to the baseline'};
+  } else {
+    if(F.nextR==null){res.innerHTML='<p><span class="no">✗ No second R peak in view</span> — freeze the beat again or scroll the frozen strip so two consecutive R peaks are visible, then measure between them.</p>';return}
+    ref={s:F.rMs,e:F.nextR,n:'R–R interval',sName:'the peak of the first R wave',eName:'the peak of the next R wave'};
+  }
+  var g=calGeom(), px=beatCv._pxPerMs||0.1, t0=beatCv._t0||-360;
+  var msA=t0+calA*g.dw/px, msB=t0+calB*g.dw/px, lo=Math.min(msA,msB), hi=Math.max(msA,msB), span=hi-lo;
+  var trueSpan=ref.e-ref.s, dS=Math.round(lo-ref.s), dE=Math.round(hi-ref.e);
+  var okBoth=Math.abs(dS)<=25&&Math.abs(dE)<=25;
+  var msg='<p>'+ref.n+': '+(okBoth?'<span class="ok">✓ Correct — your calipers measured '+Math.round(span)+' ms, and the waveform itself measures '+Math.round(trueSpan)+' ms.</span>':'<span class="no">✗ Your calipers measured '+Math.round(span)+' ms; measured directly from this waveform, the '+ref.n+' is '+Math.round(trueSpan)+' ms.</span>')+'</p>';
+  if(!okBoth){
+    if(Math.abs(dS)>25)msg+='<p>Your <b>left caliper</b> sat '+Math.abs(dS)+' ms '+(dS>0?'too late (too far right)':'too early (too far left)')+' — the true start is '+ref.sName+'.</p>';
+    if(Math.abs(dE)>25)msg+='<p>Your <b>right caliper</b> sat '+Math.abs(dE)+' ms '+(dE>0?'too late (too far right)':'too early (too far left)')+' — the true end is '+ref.eName+'.</p>';
+  }
+  if(target==='RR'&&cur.P.fib)msg+='<p class="small">In AF every R–R interval is different — this check used the one pair of beats your calipers actually spanned, not a fixed “AF interval”.</p>';
+  msg+='<p class="small">Measured on the frozen waveform at '+paper+' mm/s ('+(paper===50?'20':'40')+' ms per small square), from fiducial points detected on the trace itself.</p>';
+  res.innerHTML=msg};
+document.getElementById('mpReset').onclick=function(){document.getElementById('mpResult').innerHTML='';select(RHYTHMS[Math.floor(Math.random()*RHYTHMS.length)].id);document.querySelector('main .panel').scrollIntoView({behavior:'smooth',block:'start'})};
 
 /* ============ EXAMINATION MODE ============ */
 var exam=null, examHistory=[], examBest=null;
