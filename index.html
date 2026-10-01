@@ -288,10 +288,119 @@ section[id], aside[id]{scroll-margin-top:16px}
 .bmlist{display:flex;flex-wrap:wrap;gap:8px;font-family:"Manrope",system-ui,sans-serif}
 .bmlist button{border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:999px;padding:9px 14px;font-size:13.5px;font-weight:700;min-height:42px}
 .nores{padding:10px 12px;font-size:14px;color:var(--muted)}
+/* Light mode IS the full colourful look - it uses the :root palette above unchanged. */
+html[data-mode="dark"]{--bg:#0d1526;--bg-soft:#111c33;--panel:#152238;--panel2:#1b2c47;--ink:#eaf0f8;--ink2:#cdd9ea;--muted:#a3b4cb;--muted2:#7e90ab;--line:#2b3d5c;--line2:#243450;--paper:#251419;--grid1:#50303a;--grid2:#7d4854;--trace:#ff7070;--chip:#1e3355;--good:#34d399;--bad:#f87171;--warn:#fbbf24;--shadow:0 10px 30px rgba(0,0,0,.35),0 2px 8px rgba(0,0,0,.3);--shadow-sm:0 4px 14px rgba(0,0,0,.3)}
+html[data-mode="dark"] body{background:var(--bg);color:var(--ink)}
+html[data-mode="dark"] header.top{background:linear-gradient(180deg,#182a4a 0%,#152238 100%);border-color:var(--line)}
+html[data-mode="dark"] header.top h1{color:var(--ink)}
+html[data-mode="dark"] .hero-credit{background:var(--panel2);color:var(--ink2);border-color:var(--line)}
+html[data-mode="dark"] .hero-credit b{color:var(--ink)}
+html[data-mode="dark"] header.top .lede, html[data-mode="dark"] header.top .small{color:var(--ink2) !important}
+html[data-mode="dark"] .chapnav{background:var(--panel)}
+html[data-mode="dark"] .chapnav a{color:var(--ink2)} html[data-mode="dark"] .chapnav a:hover{background:var(--panel2)}
+html[data-mode="dark"] h2, html[data-mode="dark"] h3, html[data-mode="dark"] h4{color:var(--ink)}
+html[data-mode="dark"] th{background:#1b2c47;color:var(--muted)}
+html[data-mode="dark"] td{color:var(--ink)} html[data-mode="dark"] table tr:hover td{background:#1a2a44}
+html[data-mode="dark"] tr.abn td{color:#fca5a5}
+html[data-mode="dark"] .note{background:#2c2510;border-color:#6b5a1e;color:#fde68a}
+html[data-mode="dark"] input[type=search], html[data-mode="dark"] select, html[data-mode="dark"] .mpgrid input{background:var(--panel2);color:var(--ink);border-color:var(--line)}
+html[data-mode="dark"] .controls button, html[data-mode="dark"] .leads button, html[data-mode="dark"] .chnav a, html[data-mode="dark"] .anatbar button, html[data-mode="dark"] .casecard button, html[data-mode="dark"] .quizopt, html[data-mode="dark"] .hero-stats span{background:var(--panel2);color:var(--ink);border-color:var(--line)}
+html[data-mode="dark"] #btnPlay{background:var(--accent2);border-color:var(--accent2);color:#fff}
+html[data-mode="dark"] .rlist button{color:var(--ink)} html[data-mode="dark"] .rlist button:hover{background:var(--panel2)} html[data-mode="dark"] .rlist button.on{background:#1e3355}
+html[data-mode="dark"] .vital{background:#3a2f10;border-color:#6b5a1e}
+html[data-mode="dark"] .vital span{color:#fde68a}
+html[data-mode="dark"] .vital:nth-child(2){background:#16283f;border-color:#2b4a6b}
+html[data-mode="dark"] .vital:nth-child(2) span{color:#93c5fd}
+html[data-mode="dark"] .vital:nth-child(3){background:#123324;border-color:#1d5c3d}
+html[data-mode="dark"] .vital:nth-child(3) span{color:#6ee7b7}
+html[data-mode="dark"] .vital:nth-child(4){background:#3a1620;border-color:#7f1d2e}
+html[data-mode="dark"] .vital:nth-child(4) span{color:#f9a8d4}
+html[data-mode="dark"] .vital:nth-child(5){background:#2a1a4a;border-color:#5b21b6}
+html[data-mode="dark"] .vital:nth-child(5) span{color:#c4b5fd}
+html[data-mode="dark"] .vital.abn{background:#3a1620}
+html[data-mode="dark"] .vital b{color:var(--ink)}
+html[data-mode="dark"] .vital.abn b{color:#fca5a5}
+html[data-mode="dark"] .casecard{background:var(--panel2)} html[data-mode="dark"] .casecard .ans{background:#123324;border-color:#1d5c3d}
+html[data-mode="dark"] .fourq{background:#3a2f10;border-color:#6b5a1e} html[data-mode="dark"] .anatinfo{background:#16283f;border-color:#2b4a6b} html[data-mode="dark"] .checklist{background:#123324;border-color:#1d5c3d}
+html[data-mode="dark"] label.chk{background:var(--panel2);border-color:var(--line)}
+html[data-mode="dark"] .quizopt.right{background:#123324} html[data-mode="dark"] .quizopt.wrong{background:#3a1620}
+html[data-mode="dark"] .ecg{border-color:#7d4854}
+html[data-mode="dark"] .modebar button[aria-pressed="true"]{background:#e8eef7;color:#0f1e38;border-color:#e8eef7}
+html[data-mode="dark"] ::selection{background:#7f1d1d;color:#ffe1e3}
+
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+
+
+/* ===== Experiment: search-first start screen - Light/Dark only - no levels ===== */
+[hidden]{display:none!important}
+#startView.view-collapsed,#studyView.view-collapsed{height:0!important;overflow:hidden!important;visibility:hidden;margin:0!important}
+.usearch{position:relative;z-index:1000;overflow:visible}
+.usearch-h{font-size:21px!important;text-transform:none!important;letter-spacing:-.01em!important}
+.usearch-h::before{display:none!important}
+.usearch-box{position:relative;z-index:1000}
+.usearch-row{display:flex;gap:8px;align-items:stretch}
+.usearch-row input[type=search]{flex:1;font-size:17px;padding:14px 16px;border-radius:14px;margin:0;min-height:54px;min-width:0}
+.usearch-row>button{flex:none;border:none;background:var(--accent2);color:#fff;border-radius:14px;padding:0 22px;font-size:16px;font-weight:800;font-family:"Manrope",system-ui,sans-serif;box-shadow:0 6px 16px rgba(225,29,46,.22);min-height:54px}
+.suggest{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:9999;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow-y:auto;max-height:60vh}
+.suggest button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:none;border-bottom:1px solid var(--line2);padding:11px 14px;font-family:"Manrope",system-ui,sans-serif;color:var(--ink);min-height:48px}
+.suggest button:last-child{border-bottom:none}
+.suggest button.active,.suggest button:hover{background:var(--panel2)}
+.suggest .sg-main{font-weight:700;font-size:14.5px;line-height:1.3}
+.suggest .sg-main mark{background:#fde68a;color:inherit;border-radius:3px;padding:0 1px}
+.suggest .sg-sub{display:block;font-weight:600;font-size:12px;color:var(--muted)}
+#searchResults:empty{display:none}
+.sr-group{margin-top:16px}
+.sr-group h3{font-size:12.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 7px}
+.sr-item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;padding:11px 14px;margin:0 0 7px;font-family:"Manrope",system-ui,sans-serif;min-height:48px}
+.sr-item:hover{background:var(--panel2)}
+.sr-item .sr-t{font-weight:700;font-size:15px}
+.sr-item .sr-s{display:block;font-weight:600;font-size:12.5px;color:var(--muted)}
+.heartstage{margin-top:16px;position:relative;z-index:0}
+#startView{position:relative}
+.backbar{position:sticky;top:0;z-index:20;background:var(--bg);padding:8px 0 10px;margin:0 0 6px;font-family:"Manrope",system-ui,sans-serif}
+.backbar button{border:1.5px solid #0f1e38;background:#0f1e38;color:#fff;border-radius:12px;padding:11px 18px;font-size:14px;font-weight:800;min-height:48px;box-shadow:var(--shadow-sm);cursor:pointer}
+html[data-mode="dark"] .backbar button{background:#e8eef7;color:#0f1e38;border-color:#e8eef7}
+.layout{grid-template-columns:minmax(0,1fr) 336px}
+@media(max-width:1100px){.layout{grid-template-columns:1fr}}
+.modebar-icon{background:transparent;border:none;box-shadow:none;padding:0;margin:0 0 10px;justify-content:flex-end}
+.mode-toggle{flex:none!important;width:46px!important;height:46px;min-height:46px!important;border-radius:50%!important;padding:0!important;display:inline-flex!important;align-items:center;justify-content:center;background:var(--panel)!important;color:var(--ink)!important;border:1.5px solid var(--line)!important;box-shadow:var(--shadow-sm);cursor:pointer}
+.mode-toggle svg{width:21px;height:21px;display:block}
+.mode-toggle .ic-sun{display:none}
+html[data-mode="dark"] .mode-toggle{background:#16283f!important;color:#fbbf24!important;border-color:#2b4a6b!important}
+html[data-mode="dark"] .mode-toggle .ic-sun{display:block}
+html[data-mode="dark"] .mode-toggle .ic-moon{display:none}
+.studynav{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px;font-family:"Manrope",system-ui,sans-serif}
+.studynav button{border:1.5px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:9px 15px;font-size:13.5px;font-weight:800;min-height:44px;box-shadow:var(--shadow-sm)}
+.studynav button:hover{border-color:#b9ccff}
+.studynav button.home{background:#0f1e38;color:#fff;border-color:#0f1e38}
+html[data-mode="dark"] .studynav button.home{background:#e8eef7;color:#0f1e38;border-color:#e8eef7}
+html[data-mode="dark"] .suggest .sg-main mark{background:#6b5a1e;color:#fde68a}
+.flashcard{border:1.5px solid var(--line);border-radius:14px;background:var(--panel2);padding:22px;min-height:118px;cursor:pointer;font-family:"Manrope",system-ui,sans-serif}
+.flashcard .fc-name{font-size:22px;font-weight:800;line-height:1.2}
+.flashcard .fc-cat{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-top:6px}
+.flashcard ul{margin:4px 0 4px 18px;font-family:"Newsreader",Georgia,serif;font-size:16px}
+.flashcard p{font-family:"Newsreader",Georgia,serif;font-size:16px;margin:6px 0 0}
+
+/* ===== Medical accuracy audit pass: calibration, QTc ===== */
+.cond-steps{margin:8px 0 4px 18px;padding:0;font-size:13.5px;line-height:1.55;color:var(--ink2)}
+.cond-steps b{color:var(--ink)}
+.tlhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px;font-family:"Manrope",system-ui,sans-serif}
+.tlhead .calbadge{display:inline-flex;align-items:center;gap:8px;background:#fff1f2;border:1.5px solid #f0b3aa;border-radius:10px;padding:7px 12px;font-size:12.5px;font-weight:800;color:#7f1d1d}
+.tlhead .calpulse{display:inline-block;width:26px;height:14px;border-left:2.5px solid #c81e1e;border-top:2.5px solid #c81e1e;border-right:2.5px solid #c81e1e}
+.tlhead select{border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;min-height:38px}
+html[data-mode="dark"] .tlhead select{background:var(--panel2);color:var(--ink)}
+html[data-mode="dark"] .tlhead .calbadge{background:#3a1620;color:#fca5a5}
+.tlstrip{margin-top:10px;border:1px solid #f0b3aa;border-radius:10px;background:var(--paper);padding:4px}
+.tlstrip span{display:block;font-size:11px;font-weight:800;color:var(--ink2);padding:0 2px 2px;font-family:"Manrope",system-ui,sans-serif}
+.tlstrip canvas{width:100%;display:block;border:none;border-radius:6px;background:transparent}
+@media(max-width:640px){.usearch-row>button{padding:0 15px}.usearch-h{font-size:18.5px!important}.flashcard .fc-name{font-size:19px}}
 </style>
 </head>
 <body>
 <div class="wrap">
+<div class="modebar modebar-icon">
+<button type="button" id="modeToggle" class="mode-toggle" aria-pressed="false" aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="ic-moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></button>
+</div>
 <header class="top">
 <div class="hero-top"><span class="hero-badge"><i></i> Interactive ECG Course</span><span class="hero-credit">Created by <b>Dr. Safeer Hussain Pasha</b></span></div>
 <h1>Master the Language of the <span class="accent-word">Heart</span>.</h1>
@@ -1981,6 +2090,35 @@ function buildAZ(){
   });
 }
 buildAZ(); renderBookmarkList();
+</script>
+<script>
+function setMode(m,save){
+  if(m==='colour')m='light'; if(m!=='light'&&m!=='dark')m='light';
+  document.documentElement.setAttribute('data-mode',m);
+  document.querySelectorAll('[data-setmode]').forEach(function(b){b.setAttribute('aria-pressed', b.getAttribute('data-setmode')===m?'true':'false');});
+  if(save!==false){try{localStorage.setItem('ecgMode',m);}catch(e){}}
+  try{if(typeof drawBeat==='function')drawBeat(); if(typeof drawScrolling==='function')drawScrolling();}catch(e){}
+}
+document.querySelectorAll('[data-setmode]').forEach(function(b){b.addEventListener('click',function(){setMode(b.getAttribute('data-setmode'),true);});});
+try{var _sm=localStorage.getItem('ecgMode'); if(_sm)setMode(_sm,false);}catch(e){}
+</script>
+<script>
+/* Single-icon Light/Dark toggle: one round button at the top; the moon shows in Light mode, the sun in Dark mode, and each tap switches. */
+(function(){
+  var btn=document.getElementById('modeToggle'); if(!btn)return;
+  function sync(){
+    var dark=document.documentElement.getAttribute('data-mode')==='dark';
+    btn.setAttribute('aria-pressed',dark?'true':'false');
+    btn.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');
+    btn.setAttribute('title',dark?'Switch to light mode':'Switch to dark mode');
+  }
+  btn.addEventListener('click',function(){
+    var dark=document.documentElement.getAttribute('data-mode')==='dark';
+    if(typeof setMode==='function')setMode(dark?'light':'dark',true);
+    sync();
+  });
+  sync();
+})();
 </script>
 </body>
 </html>
