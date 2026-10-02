@@ -2124,6 +2124,261 @@ document.querySelectorAll('[data-setmode]').forEach(function(b){b.addEventListen
 try{var _sm=localStorage.getItem('ecgMode'); if(_sm)setMode(_sm,false);}catch(e){}
 </script>
 <script>
+/* ============ EXPERIMENT: start screen, universal search, flashcards ============ */
+(function(){
+"use strict";
+var startView=document.getElementById('startView'), studyView=document.getElementById('studyView');
+var input=document.getElementById('search'), sug=document.getElementById('suggest'),
+    resBox=document.getElementById('searchResults'), goBtn=document.getElementById('searchGo');
+var ready=false;
+function refreshCanvases(){
+  try{drawBeat();}catch(e){}
+  try{if(!playing)drawScrolling();}catch(e){}
+  var tw=document.getElementById('tlWrap');
+  if(tw&&tw.classList.contains('show')){try{drawTwelve();}catch(e){}}
+}
+/* ----- detail-only display: opening anything shows ONLY that one item -----
+   Every other block (bookmarks, chapters list, cases list, practice list,
+   quiz, exam, flashcards, references, course index) stays in the background
+   data/DOM for search, but is never displayed as a list or section. */
+var layoutEl=studyView?studyView.querySelector('.layout'):null;
+function detailBlocks(){
+  var out=[];
+  if(!studyView)return out;
+  for(var i=0;i<studyView.children.length;i++){ var ch=studyView.children[i];
+    if(ch.classList&&ch.classList.contains('backbar'))continue;
+    out.push(ch);
+  }
+  return out;
+}
+function setDisp(el,disp){ if(el)el.style.display=disp; }
+function resetCardFilters(){
+  ['caseList','practiceList'].forEach(function(lid){
+    var box=document.getElementById(lid); if(!box)return;
+    for(var i=0;i<box.children.length;i++)box.children[i].style.display='';
+  });
+  ['bookcases','ch9'].forEach(function(sid){
+    var sec=document.getElementById(sid); if(!sec)return;
+    for(var i=0;i<sec.children.length;i++)sec.children[i].style.display='';
+  });
+}
+function filterCards(listId,keepIdx){
+  var box=document.getElementById(listId); if(!box)return;
+  for(var i=0;i<box.children.length;i++)box.children[i].style.display=(keepIdx==null||i===keepIdx)?'':'none';
+}
+function showOnlySection(sec,keepChildId){
+  if(!sec)return;
+  for(var i=0;i<sec.children.length;i++){
+    var ch=sec.children[i];
+    ch.style.display=(!keepChildId||ch.id===keepChildId)?'':'none';
+  }
+}
+function openStudy(scrollEl){
+  if(!studyView)return;
+  var hdr=document.querySelector('header.top'); if(hdr)hdr.style.display='none';
+  if(studyView.classList.contains('view-collapsed')){ studyView.classList.remove('view-collapsed'); studyView.removeAttribute('aria-hidden'); if(startView){startView.classList.add('view-collapsed'); startView.setAttribute('aria-hidden','true');}
+    requestAnimationFrame(refreshCanvases); setTimeout(refreshCanvases,150); }
+  window.scrollTo({top:0,behavior:'auto'});
+  setTimeout(function(){window.scrollTo({top:0,behavior:'auto'});},350);
+}
+/* Rhythm/topic detail: ECG trace viewer + the topic's own headed sections only. */
+window.showRhythmDetail=function(){
+  if(!studyView)return;
+  resetCardFilters();
+  detailBlocks().forEach(function(b){ setDisp(b,'none'); });
+  setDisp(layoutEl,'');
+  setDisp(document.getElementById('viewerPanel'),'');
+  setDisp(document.getElementById('topicPanel'),'');
+  setDisp(document.getElementById('markersPanel'),'');
+  setDisp(document.getElementById('mpPanel'),'none');
+  try{drawBeat();}catch(e){}
+  openStudy(document.getElementById('viewerPanel'));
+};
+/* Single background item (one chapter, one case, one practice ECG): only it shows. */
+window.showSingleDetail=function(targetId,cardListId,cardIdx){
+  if(!studyView)return;
+  resetCardFilters();
+  var sec=document.getElementById(targetId); if(!sec)return;
+  detailBlocks().forEach(function(b){ setDisp(b,'none'); });
+  setDisp(sec,'');
+  if(cardListId){ showOnlySection(sec,cardListId); filterCards(cardListId,cardIdx); }
+  openStudy(sec);
+};
+window.enterStudy=function(targetId){
+  if(!studyView)return;
+  if(!targetId||targetId==='viewerPanel'||targetId==='topicPanel'){ showRhythmDetail(); return; }
+  showSingleDetail(targetId,null,null);
+};
+window.goHome=function(){
+  var hdr=document.querySelector('header.top'); if(hdr)hdr.style.display='';
+  if(studyView){studyView.classList.add('view-collapsed'); studyView.setAttribute('aria-hidden','true');}
+  if(startView){startView.classList.remove('view-collapsed'); startView.removeAttribute('aria-hidden');}
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(input)setTimeout(function(){try{input.focus({preventScroll:true});}catch(e){}},380);
+};
+document.querySelectorAll('.studynav button, .backbar button').forEach(function(b){
+  b.addEventListener('click',function(){
+    var g=b.getAttribute('data-goto');
+    if(g==='home')goHome(); else enterStudy(g);
+  });
+});
+var _select=window.select;
+if(typeof _select==='function'){
+  window.select=function(id){ _select(id); if(ready)enterStudy('viewerPanel'); };
+}
+setTimeout(function(){ready=true;},0);
+
+/* ---------- universal search ---------- */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function synTerms(q){
+  var terms=[q];
+  if(typeof SYNONYMS!=='undefined'){
+    Object.keys(SYNONYMS).forEach(function(k){
+      if(q===k||q.split(/\s+/).indexOf(k)>=0){ terms=terms.concat(SYNONYMS[k]); }
+    });
+  }
+  return terms;
+}
+function textMatch(hay,q){
+  if(!hay)return false;
+  hay=String(hay).toLowerCase();
+  var terms=synTerms(q), i;
+  for(i=0;i<terms.length;i++){ if(terms[i]&&hay.indexOf(terms[i])>=0)return true; }
+  var words=q.split(/\s+/).filter(function(w){return w.length>0;});
+  if(words.length>1&&words.every(function(w){return hay.indexOf(w)>=0;}))return true;
+  return false;
+}
+function nameMatch(r,q){
+  if(textMatch(r.name,q))return true;
+  var terms=synTerms(q);
+  for(var i=1;i<terms.length;i++){ if(r.name.toLowerCase().indexOf(terms[i])>=0)return true; }
+  return false;
+}
+var TOOLS=[
+ {t:'ECG Simulator \u2014 live viewer',s:'Watch any rhythm scroll live, change leads, pause, and compare with Normal Sinus Rhythm',k:'simulator live viewer monitor trace play pause leads compare normal sinus',id:'viewerPanel'},
+ {t:'12-Lead Trainer',s:'All twelve leads drawn live from one shared electrical model',k:'12-lead twelve leads trainer grid precordial limb avr avl avf v1 v2 v3 v4 v5 v6',id:'viewerPanel',tool:'twelve'},
+ {t:'The Beating Heart \u2014 conduction animation',s:'SA node to AV node to bundles, lighting up in time with the trace',k:'heart anatomy conduction sa node av node bundles animation chambers atria ventricles',id:'heartPanel',tool:'heart'}
+];
+function collect(q){
+  /* Search returns ONLY plain topics (the rhythms / pathologies themselves).
+     Cases, practice ECGs, chapters and tools stay in the background data
+     but are never returned as search suggestions or results, and no
+     category badge or label is attached to any result. */
+  var named=[], found=[];
+  if(typeof RHYTHMS!=='undefined'&&typeof rhythmMatches==='function'){
+    RHYTHMS.forEach(function(r){
+      if(rhythmMatches(r,q)){
+        var e={kind:'rhythm',id:r.id,title:r.name,sub:((r.look&&r.look[0])||'')};
+        if(nameMatch(r,q))named.push(e); else found.push(e);
+      }
+    });
+  }
+  var topics=named.concat(found);
+  return {topics:topics,rhythms:topics,findings:[],chapters:[],cases:[],practice:[],tools:[]};
+}
+function activate(e){
+  hideSug();
+  if(!e)return;
+  if(e.kind==='rhythm'){ select(e.id); return; }
+  if(e.tool==='heart'){ goHome(); var hp=document.getElementById('heartPanel'); if(hp)setTimeout(function(){hp.scrollIntoView({behavior:'smooth',block:'center'});},120); return; }
+  if(e.tool==='twelve'){ showRhythmDetail(); var w=document.getElementById('tlWrap'), b=document.getElementById('btnTwelve'); if(w&&b&&!w.classList.contains('show'))b.click(); return; }
+  if(e.cardList){ showSingleDetail(e.id,e.cardList,e.cardIdx); return; }
+  enterStudy(e.id);
+}
+var sugItems=[], sugActive=-1;
+function hl(title,q){
+  var lt=title.toLowerCase(), terms=synTerms(q), idx=-1, len=0;
+  for(var i=0;i<terms.length;i++){ var j=lt.indexOf(terms[i]); if(j>=0&&(idx<0||j<idx)){idx=j;len=terms[i].length;} }
+  if(idx<0)return esc(title);
+  return esc(title.slice(0,idx))+'<mark>'+esc(title.slice(idx,idx+len))+'</mark>'+esc(title.slice(idx+len));
+}
+function showSug(){
+  var q=(input.value||'').toLowerCase().trim();
+  if(q.length<2&&!(typeof SYNONYMS!=='undefined'&&SYNONYMS[q])){ hideSug(); return; }
+  var c; try{ c=collect(q); }catch(err){ hideSug(); return; }
+  var list=(c.topics||[]).slice(0,12);
+  sugItems=list; sugActive=-1;
+  if(!list.length){ sug.innerHTML='<div class="nores">No matches for \u201C'+esc(q)+'\u201D. Try AF, MI, WPW, BBB, flutter or block.</div>'; sug.hidden=false; return; }
+  sug.innerHTML=list.map(function(e,i){
+    return '<button type="button" role="option" data-i="'+i+'"><span><span class="sg-main">'+hl(e.title,q)+'</span>'+(e.sub?'<span class="sg-sub">'+esc(e.sub)+'</span>':'')+'</span></button>';
+  }).join('');
+  sug.hidden=false;
+}
+function hideSug(){ if(sug)sug.hidden=true; sugActive=-1; }
+if(sug){ sug.addEventListener('click',function(ev){ var b=ev.target&&ev.target.closest?ev.target.closest('button[data-i]'):null; if(b)activate(sugItems[+b.getAttribute('data-i')]); }); }
+function revealResults(){
+  if(!resBox)return;
+  setTimeout(function(){ try{ resBox.scrollIntoView({behavior:'smooth',block:'nearest'}); }catch(e){} },80);
+}
+function runSearch(){
+  var q=(input.value||'').toLowerCase().trim(); hideSug();
+  if(!q){ resBox.innerHTML=''; return; }
+  if(input)input.blur();
+  var c;
+  try{ c=collect(q); }
+  catch(err){
+    c={topics:[],rhythms:[],findings:[],chapters:[],cases:[],practice:[],tools:[]};
+    if(typeof RHYTHMS!=='undefined'){ RHYTHMS.forEach(function(r){ if(r&&r.name&&r.name.toLowerCase().indexOf(q)>=0)c.topics.push({kind:'rhythm',id:r.id,title:r.name,sub:((r.look&&r.look[0])||'')}); }); }
+  }
+  var topics=c.topics||[];
+  var total=topics.length;
+  if(!total){ resBox.innerHTML='<p class="nores">No results for \u201C'+esc(q)+'\u201D. Try an abbreviation \u2014 AF, MI, WPW, BBB, CHB \u2014 or a partial word like \u201Cflutter\u201D, \u201Cblock\u201D or \u201Celevation\u201D.</p>'; revealResults(); return; }
+  var items=[];
+  var html='<p class="small" style="margin:12px 0 8px"><b>'+total+'</b> result'+(total===1?'':'s')+' for \u201C'+esc(q)+'\u201D \u2014 tap any result to open it.</p>';
+  topics.forEach(function(e){ var idx=items.length; items.push(e);
+    html+='<button type="button" class="sr-item" data-i="'+idx+'"><span><span class="sr-t">'+esc(e.title)+'</span>'+(e.sub?'<span class="sr-s">'+esc(e.sub)+'</span>':'')+'</span></button>'; });
+  resBox.innerHTML=html;
+  resBox.querySelectorAll('.sr-item').forEach(function(b){ b.addEventListener('click',function(){ activate(items[+b.getAttribute('data-i')]); }); });
+  revealResults();
+}
+if(input){
+  input.addEventListener('input',showSug);
+  input.addEventListener('focus',showSug);
+  input.addEventListener('keydown',function(ev){
+    var btns=sug?sug.querySelectorAll('button[data-i]'):[];
+    if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){
+      if(!sug||sug.hidden||!btns.length)return;
+      ev.preventDefault();
+      sugActive=(sugActive+(ev.key==='ArrowDown'?1:-1)+btns.length)%btns.length;
+      btns.forEach(function(b,i){b.classList.toggle('active',i===sugActive);});
+    } else if(ev.key==='Enter'){
+      if(sug&&!sug.hidden&&sugActive>=0&&sugItems[sugActive]){ ev.preventDefault(); activate(sugItems[sugActive]); }
+      else runSearch();
+    } else if(ev.key==='Escape'){ hideSug(); }
+  });
+}
+if(goBtn)goBtn.addEventListener('click',runSearch);
+document.addEventListener('click',function(ev){
+  if(sug&&!sug.hidden&&!(ev.target&&ev.target.closest&&ev.target.closest('.usearch-box')))hideSug();
+});
+
+/* ---------- flashcards (deck built from the existing 67 rhythms) ---------- */
+var deck=[], di=0, flipped=false;
+function buildDeck(shuffle){
+  if(typeof RHYTHMS==='undefined')return;
+  deck=RHYTHMS.map(function(r){return r.id;});
+  if(shuffle){ for(var i=deck.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var tmp=deck[i]; deck[i]=deck[j]; deck[j]=tmp; } }
+  di=0; showCard();
+}
+function showCard(){
+  var front=document.getElementById('flashFront'), back=document.getElementById('flashBack'), cnt=document.getElementById('flashCount');
+  if(!front||!back||!deck.length||typeof byId==='undefined')return;
+  var r=byId[deck[di]]; if(!r)return;
+  flipped=false; back.hidden=true; front.hidden=false;
+  front.innerHTML='<div class="fc-name">'+esc(r.name)+'</div><div class="fc-cat">'+esc(r.cat)+' \u00b7 Rate '+esc(r.rate)+'</div><p style="font-family:Manrope,system-ui,sans-serif;font-size:13px;color:var(--muted);font-weight:700;margin-top:10px">Tap the card to reveal the ECG findings</p>';
+  back.innerHTML='<div class="fc-cat" style="margin:0 0 4px">ECG findings \u2014 '+esc(r.name)+'</div><ul>'+r.look.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul><p>'+esc(r.why)+'</p>';
+  if(cnt)cnt.textContent='Card '+(di+1)+' / '+deck.length;
+}
+function flipCard(){ var f=document.getElementById('flashFront'), b=document.getElementById('flashBack'); if(!f||!b)return; flipped=!flipped; f.hidden=flipped; b.hidden=!flipped; }
+var fc=document.getElementById('flashCard');
+if(fc){ fc.addEventListener('click',flipCard); fc.addEventListener('keydown',function(ev){ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); flipCard(); } }); }
+var fb=document.getElementById('flashFlip'); if(fb)fb.addEventListener('click',flipCard);
+var fn=document.getElementById('flashNext'); if(fn)fn.addEventListener('click',function(){ if(deck.length){ di=(di+1)%deck.length; showCard(); } });
+var fs=document.getElementById('flashShuffle'); if(fs)fs.addEventListener('click',function(){ buildDeck(true); });
+buildDeck(false);
+})();
+</script>
+<script>
 /* Single-icon Light/Dark toggle: one round button at the top; the moon shows in Light mode, the sun in Dark mode, and each tap switches. */
 (function(){
   var btn=document.getElementById('modeToggle'); if(!btn)return;
