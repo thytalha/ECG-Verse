@@ -108,10 +108,10 @@ canvas.ecg{width:100%;display:block;border:1px solid #f0b3aa;border-radius:14px;
 .leads{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .leads button{border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:800;min-width:50px;transition:all .13s}
 .leads button:hover{border-color:#fda4af;transform:translateY(-1px)}
-
-
-
-
+.leads button.limb{background:#eff6ff;border-color:#bfdbfe}
+.leads button.chest{background:#f0fdf4;border-color:#bbf7d0}
+html[data-mode="dark"] .leads button.limb{background:#16283f;border-color:#2b4a6b}
+html[data-mode="dark"] .leads button.chest{background:#123324;border-color:#1d5c3d}
 .leads button.on{background:var(--accent2);color:#fff;border-color:transparent;box-shadow:0 4px 10px rgba(225,29,46,.22)}
 .vitals{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:9px;margin:12px 0}
 .vital{border-radius:14px;padding:11px 12px;border:1px solid var(--line);background:#fefce8;position:relative;overflow:hidden}
@@ -402,16 +402,14 @@ html[data-mode="dark"] .tlhead .calbadge{background:#3a1620;color:#fca5a5}
 <button type="button" id="modeToggle" class="mode-toggle" aria-pressed="false" aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="ic-moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></button>
 </div>
 <header class="top">
-<div class="hero-top"><span class="hero-badge"><i></i> Interactive ECG Course</span><span class="hero-credit">Created by <b>Dr. Safeer Hussain Pasha</b></span></div>
+<div class="brand-title" style="font-family:'Manrope',system-ui,sans-serif;font-size:34px;font-weight:800;letter-spacing:-.02em;color:var(--ink)">ECGverse</div>
+<p style="font-family:'Manrope',system-ui,sans-serif;font-size:19px;font-weight:700;color:var(--accent2);margin:6px 0 0">Learn &middot; Practice &middot; Master</p>
+<hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
 <h1>Master the Language of the <span class="accent-word">Heart</span>.</h1>
-<p class="lede" style="font-size:19px;font-weight:700;color:#0f1e38;margin-bottom:6px">From your first waveform to confident ECG interpretation.</p>
-<p class="lede">Master ECG interpretation through an interactive, all-in-one learning experience.<br/>Explore live ECG traces, animated cardiac conduction, a comprehensive pathology library, interactive calipers, rhythm comparisons, and quizzes.<br/>Plus, a complete course featuring <b>9 chapters, 13 clinical cases, and 22 practice ECGs</b>.</p>
-<p class="small" style="margin-top:10px;font-weight:700">Created by Dr. Safeer Hussain Pasha. &nbsp;·&nbsp; For educational purposes only. Not a diagnostic device.</p>
-<div class="hero-stats" aria-label="Course contents"><span><b>67</b> rhythms &amp; pathologies</span><span><b>9</b> chapters</span><span><b>13</b> worked cases</span><span><b>22</b> practice ECGs</span><span><b>12</b> leads</span></div>
-<div style="margin:14px 0 2px"><button class="cta" id="btnBasics">▶ Start from basics — Level 1</button></div>
-<div class="hero-ecg" aria-hidden="true"><svg viewBox="0 0 1200 34" preserveAspectRatio="none" fill="none"><path d="M0 22 H180 l10-6 12 12 8-4 H340 l14-18 22 26 10-10 H560 l10-6 12 12 8-4 H760 l14-18 22 26 10-10 H980 l10-6 12 12 8-4 H1200" stroke="#e11d2e" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" opacity=".75"/></svg></div>
-<div class="levelbar" id="levelBar" role="group" aria-label="Learning level"></div>
-<p class="small" id="levelDesc"></p>
+<p class="lede">Explore interactive ECG traces, animated cardiac conduction, and a comprehensive pathology library.</p>
+<p class="small" style="margin-top:10px">Created by Dr. Safeer Hussain Pasha</p>
+<p class="small" style="margin-top:4px">For educational purposes only &middot; Not a diagnostic device</p>
+<div class="hero-ecg" aria-hidden="true"><svg viewBox="0 0 1200 34" preserveAspectRatio="none" fill="none"><path d="M0 22 H180 l10-6 12 12 8-4 H340 l14-18 22 26 10-10 H560 l10-6 12 12 8-4 H760 l14-18 22 26 10-10 H980 l10-6 12 12 8-4 H1200" style="stroke:var(--accent2)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" opacity=".75"/></svg></div>
 </header>
 
 <div id="startView">
@@ -2092,6 +2090,15 @@ select('nsr'); renderList(); requestAnimationFrame(loop);
 </script>
 
 <script>
+function setMode(m,save){
+  if(m==='colour')m='light'; if(m!=='light'&&m!=='dark')m='light';
+  document.documentElement.setAttribute('data-mode',m);
+  document.querySelectorAll('[data-setmode]').forEach(function(b){b.setAttribute('aria-pressed', b.getAttribute('data-setmode')===m?'true':'false');});
+  if(save!==false){try{localStorage.setItem('ecgMode',m);}catch(e){}}
+  try{if(typeof drawBeat==='function')drawBeat(); if(typeof drawScrolling==='function')drawScrolling();}catch(e){}
+}
+document.querySelectorAll('[data-setmode]').forEach(function(b){b.addEventListener('click',function(){setMode(b.getAttribute('data-setmode'),true);});});
+try{var _sm=localStorage.getItem('ecgMode'); if(_sm)setMode(_sm,false);}catch(e){}
 function renderBookmarkList(){
   var box=document.getElementById('bookmarkList'); if(!box)return; box.innerHTML='';
   var ids=(typeof bookmarks!=='undefined')?Object.keys(bookmarks):[];
@@ -2111,17 +2118,6 @@ function buildAZ(){
   });
 }
 buildAZ(); renderBookmarkList();
-</script>
-<script>
-function setMode(m,save){
-  if(m==='colour')m='light'; if(m!=='light'&&m!=='dark')m='light';
-  document.documentElement.setAttribute('data-mode',m);
-  document.querySelectorAll('[data-setmode]').forEach(function(b){b.setAttribute('aria-pressed', b.getAttribute('data-setmode')===m?'true':'false');});
-  if(save!==false){try{localStorage.setItem('ecgMode',m);}catch(e){}}
-  try{if(typeof drawBeat==='function')drawBeat(); if(typeof drawScrolling==='function')drawScrolling();}catch(e){}
-}
-document.querySelectorAll('[data-setmode]').forEach(function(b){b.addEventListener('click',function(){setMode(b.getAttribute('data-setmode'),true);});});
-try{var _sm=localStorage.getItem('ecgMode'); if(_sm)setMode(_sm,false);}catch(e){}
 </script>
 <script>
 /* ============ EXPERIMENT: start screen, universal search, flashcards ============ */
