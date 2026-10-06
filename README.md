@@ -37,3 +37,23 @@ Open `index.html` in any modern browser. No build step, no server needed.
 - Email: thysafeer@gmail.com
 - Instagram: @thysafeer
 - LinkedIn: linkedin.com/in/thysafeer
+
+## Android app
+
+The app is a WebView wrapper around `index.html` (package
+`com.drsafeer.ecgverse`, minSdk 24 / Android 7.0+, targetSdk 34).
+
+### Build the APK
+
+Prerequisites: JDK 17 and Android SDK 34 (build-tools 34.0.0).
+
+```sh
+export ANDROID_SDK_ROOT=$HOME/android-sdk
+export JAVA_HOME=$HOME/jdk17
+./build.sh
+```
+
+This compiles with aapt2 / javac / d8, aligns with zipalign and signs the
+APK. The signing keystore is **not** in this repo — keep your own
+`debug.keystore` next to `build.sh` (it is git-ignored) and never publish it:
+anyone holding it could sign updates as ECGverse.
