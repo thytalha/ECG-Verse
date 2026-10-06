@@ -1,7 +1,7 @@
-node_modules/
-bin/
-obj/
-.vs/
-*.user
-dist/
+# Android build outputs and signing keys — never commit these.
+*.keystore
+*.apk
+*.idsig
 build/
+*.iml
+local.properties
