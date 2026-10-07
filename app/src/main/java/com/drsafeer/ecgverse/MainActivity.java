@@ -59,6 +59,11 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return handleLink(url);
             }
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                // Keep topic headings visible below the back bar: open at the top.
+                view.scrollTo(0, 0);
+            }
         });
         if (savedInstanceState == null) {
             webView.loadUrl("file:///android_asset/index.html");
