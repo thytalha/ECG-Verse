@@ -57,3 +57,9 @@ This compiles with aapt2 / javac / d8, aligns with zipalign and signs the
 APK. The signing keystore is **not** in this repo — keep your own
 `debug.keystore` next to `build.sh` (it is git-ignored) and never publish it:
 anyone holding it could sign updates as ECGverse.
+
+## Releases
+
+- **v1.0** — first Android release (increment 29)
+- **v1.2** — footer links open in the external browser; topic headings stay
+  visible below "Back to search" (increment 33)
