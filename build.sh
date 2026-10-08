@@ -21,7 +21,7 @@ $AAPT2 link -o "$BUILD/app.unaligned.apk" \
   -I "$ANDROID_JAR" \
   --manifest "$APP/src/main/AndroidManifest.xml" \
   --java "$BUILD/gen" \
-  --min-sdk-version 24 --target-sdk-version 34 --version-code 1 --version-name 1.0 \
+  --min-sdk-version 24 --target-sdk-version 34 --version-code 3 --version-name 1.2 \
   -A "$APP/src/main/assets" \
   "$BUILD/compiled.zip"
 echo "== javac =="
