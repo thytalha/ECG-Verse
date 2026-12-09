@@ -10,7 +10,7 @@ searchable library of 75 rhythms and pathologies, 9 chapters, 13 worked
 cases, 22 practice ECGs, a quiz, frozen-beat diagrams with calipers and
 PR / QRS / QT / QTc / R–R measurements, and a full 12-lead view.
 
-Idea given by Dr. Safeer Hussain Pasha. Software built and maintained by Talha Pasha.
+Created by Dr. Safeer Hussain Pasha. Software maintained by Talha Pasha.
 For educational purposes only — not a diagnostic device.
 
 ## Features
