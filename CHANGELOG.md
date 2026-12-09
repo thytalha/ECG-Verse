@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Split the single-file web app into `index.html`, `style.css`, `data.js`
+  and `app.js` (no behaviour change)
+
 ## 1.0 — first Android release
 
 - ECGverse as an installable Android app (WebView around `index.html`)

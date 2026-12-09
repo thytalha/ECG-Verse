@@ -9,6 +9,11 @@ APP=$PROJ/app
 BUILD=$PROJ/build
 rm -rf "$BUILD"
 mkdir -p "$BUILD/gen" "$BUILD/obj" "$BUILD/dex"
+echo "== sync web files =="
+SRC="$(cd "$(dirname "$0")" && pwd)"
+if [ "$SRC" != "$PROJ" ]; then
+  cp "$SRC/index.html" "$SRC/style.css" "$SRC/data.js" "$SRC/app.js" "$APP/src/main/assets/"
+fi
 AAPT2=$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt2
 D8=$ANDROID_SDK_ROOT/build-tools/34.0.0/d8
 ZIPALIGN=$ANDROID_SDK_ROOT/build-tools/34.0.0/zipalign

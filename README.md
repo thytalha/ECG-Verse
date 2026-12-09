@@ -4,7 +4,7 @@ Interactive ECG learning — master the language of the heart.
 
 **Learn · Practice · Master**
 
-An interactive, self-contained ECG learning tool: live scrolling ECG traces,
+An interactive ECG learning tool: live scrolling ECG traces,
 an animated cutaway heart with visible chambers (RA, LA, RV, LV), a
 searchable library of 75 rhythms and pathologies, 9 chapters, 13 worked
 cases, 22 practice ECGs, a quiz, frozen-beat diagrams with calipers and
@@ -25,12 +25,13 @@ For educational purposes only — not a diagnostic device.
 
 ## Stack
 
-- HTML + CSS + JavaScript (single self-contained `index.html`)
+- HTML + CSS + JavaScript (`index.html`, `style.css`, `data.js`, `app.js`)
 - Java + Android WebView for the app (from increment 22)
 
 ## Run it
 
-Open `index.html` in any modern browser. No build step, no server needed.
+Open `index.html` in any modern browser, keeping `style.css`, `data.js` and
+`app.js` in the same folder. No build step, no server needed.
 
 ## Contact
 
