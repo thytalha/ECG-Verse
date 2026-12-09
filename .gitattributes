@@ -1,0 +1,8 @@
+# The Android assets folder holds build copies of the root web files;
+# count each language once in GitHub's language statistics.
+app/src/main/assets/* linguist-generated=true
+
+# Include config and documentation languages in the language bar.
+*.xml linguist-detectable=true
+*.md linguist-detectable=true
+*.md linguist-documentation=false
