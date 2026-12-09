@@ -43,6 +43,14 @@ Open `index.html` in any modern browser. No build step, no server needed.
 The app is a WebView wrapper around `index.html` (package
 `com.drsafeer.ecgverse`, minSdk 24 / Android 7.0+, targetSdk 34).
 
+### Download
+
+Get the latest APK from the
+[Releases](https://github.com/thytalha/ECG-Verse/releases) page — download
+`ECGverse.APK` from **ECGverse v1.2** and install it on Android 7.0 or
+later. Android may ask you to allow installs from your browser or file
+manager the first time.
+
 ### Build the APK
 
 Prerequisites: JDK 17 and Android SDK 34 (build-tools 34.0.0).
@@ -62,5 +70,6 @@ anyone holding it could sign updates as ECGverse.
 
 - **v1.0** — Android WebView wrapper (increment 23)
 - **v1.1** — first full release with changelog (increment 29)
-- **v1.2** — footer links open in the external browser; topic headings stay
+- [**v1.2**](https://github.com/thytalha/ECG-Verse/releases/tag/v1.2) —
+  footer links open in the external browser; topic headings stay
   visible below "Back to search" (increment 33)
