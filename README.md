@@ -10,8 +10,8 @@ searchable library of 75 rhythms and pathologies, 9 chapters, 13 worked
 cases, 22 practice ECGs, a quiz, frozen-beat diagrams with calipers and
 PR / QRS / QT / QTc / R–R measurements, and a full 12-lead view.
 
-Created by Dr. Safeer Hussain Pasha. For educational purposes only — not a
-diagnostic device.
+Idea given by Dr. Safeer Hussain Pasha. Software built and maintained by Talha Pasha.
+For educational purposes only — not a diagnostic device.
 
 ## Features
 
@@ -60,6 +60,7 @@ anyone holding it could sign updates as ECGverse.
 
 ## Releases
 
-- **v1.0** — first Android release (increment 29)
+- **v1.0** — Android WebView wrapper (increment 23)
+- **v1.1** — first full release with changelog (increment 29)
 - **v1.2** — footer links open in the external browser; topic headings stay
   visible below "Back to search" (increment 33)
