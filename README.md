@@ -35,9 +35,11 @@ Open `index.html` in any modern browser, keeping `style.css`, `data.js` and
 
 ## Contact
 
-- Email: thysafeer@gmail.com
-- Instagram: @thysafeer
-- LinkedIn: linkedin.com/in/thysafeer
+| Dr. Safeer Hussain Pasha | Talha Pasha |
+|---|---|
+| Email: [thysafeer@gmail.com](mailto:thysafeer@gmail.com) | Email: [mtpasha007@gmail.com](mailto:mtpasha007@gmail.com) |
+| Instagram: [@thysafeer](https://www.instagram.com/thysafeer) | Instagram: [@thytalha](https://www.instagram.com/thytalha) |
+| LinkedIn: [linkedin.com/in/thysafeer](https://www.linkedin.com/in/thysafeer) | LinkedIn: [linkedin.com/in/thytalha](https://www.linkedin.com/in/thytalha) |
 
 ## Android app
 
