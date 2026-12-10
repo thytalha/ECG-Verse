@@ -2,6 +2,13 @@
 # count each language once in GitHub's language statistics.
 app/src/main/assets/* linguist-generated=true
 
+# The root web files are hand-written source, not generated or minified
+# output (data.js has long data lines, which can look minified).
+/index.html linguist-generated=false
+/style.css linguist-generated=false
+/data.js linguist-generated=false
+/app.js linguist-generated=false
+
 # Include config and documentation languages in the language bar.
 *.xml linguist-detectable=true
 *.md linguist-detectable=true
