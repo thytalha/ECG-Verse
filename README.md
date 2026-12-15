@@ -33,6 +33,14 @@ diagnostic device.
 Open `index.html` in any modern browser, keeping `style.css`, `data.js` and
 `app.js` in the same folder. No build step, no server needed.
 
+## Contact
+
+Talha Pasha
+
+- Email: [mtpasha007@gmail.com](mailto:mtpasha007@gmail.com)
+- Instagram: [@thytalha](https://www.instagram.com/thytalha)
+- LinkedIn: [linkedin.com/in/thytalha](https://www.linkedin.com/in/thytalha)
+
 ## Android app
 
 The app is a WebView wrapper around `index.html` (package
