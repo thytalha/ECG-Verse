@@ -40,6 +40,7 @@ Talha Pasha
 - Email: [mtpasha007@gmail.com](mailto:mtpasha007@gmail.com)
 - Instagram: [@thytalha](https://www.instagram.com/thytalha)
 - LinkedIn: [linkedin.com/in/thytalha](https://www.linkedin.com/in/thytalha)
+- WhatsApp: [+923288179714](https://wa.me/923288179714)
 
 ## Android app
 
