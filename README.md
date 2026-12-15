@@ -10,8 +10,8 @@ searchable library of 75 rhythms and pathologies, 9 chapters, 13 worked
 cases, 22 practice ECGs, a quiz, frozen-beat diagrams with calipers and
 PR / QRS / QT / QTc / R–R measurements, and a full 12-lead view.
 
-Created by Dr. Safeer Hussain Pasha. Software maintained by Talha Pasha.
-For educational purposes only — not a diagnostic device.
+Created by Talha Pasha. For educational purposes only — not a
+diagnostic device.
 
 ## Features
 
@@ -33,26 +33,10 @@ For educational purposes only — not a diagnostic device.
 Open `index.html` in any modern browser, keeping `style.css`, `data.js` and
 `app.js` in the same folder. No build step, no server needed.
 
-## Contact
-
-| Dr. Safeer Hussain Pasha | Talha Pasha |
-|---|---|
-| Email: [thysafeer@gmail.com](mailto:thysafeer@gmail.com) | Email: [mtpasha007@gmail.com](mailto:mtpasha007@gmail.com) |
-| Instagram: [@thysafeer](https://www.instagram.com/thysafeer) | Instagram: [@thytalha](https://www.instagram.com/thytalha) |
-| LinkedIn: [linkedin.com/in/thysafeer](https://www.linkedin.com/in/thysafeer) | LinkedIn: [linkedin.com/in/thytalha](https://www.linkedin.com/in/thytalha) |
-
 ## Android app
 
 The app is a WebView wrapper around `index.html` (package
-`com.drsafeer.ecgverse`, minSdk 24 / Android 7.0+, targetSdk 34).
-
-### Download
-
-Get the latest APK from the
-[Releases](https://github.com/thytalha/ECG-Verse/releases) page — download
-`ECGverse.APK` from **ECGverse v1.2** and install it on Android 7.0 or
-later. Android may ask you to allow installs from your browser or file
-manager the first time.
+`com.talhapasha.ecgverse`, minSdk 24 / Android 7.0+, targetSdk 34).
 
 ### Build the APK
 

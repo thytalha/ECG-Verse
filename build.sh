@@ -26,15 +26,15 @@ $AAPT2 link -o "$BUILD/app.unaligned.apk" \
   -I "$ANDROID_JAR" \
   --manifest "$APP/src/main/AndroidManifest.xml" \
   --java "$BUILD/gen" \
-  --min-sdk-version 24 --target-sdk-version 34 --version-code 3 --version-name 1.2 \
+  --min-sdk-version 24 --target-sdk-version 34 --version-code 4 --version-name 1.3 \
   -A "$APP/src/main/assets" \
   "$BUILD/compiled.zip"
 echo "== javac =="
 javac -cp "$ANDROID_JAR" -d "$BUILD/obj" \
-  "$BUILD/gen/com/drsafeer/ecgverse/R.java" \
-  "$APP/src/main/java/com/drsafeer/ecgverse/MainActivity.java"
+  "$BUILD/gen/com/talhapasha/ecgverse/R.java" \
+  "$APP/src/main/java/com/talhapasha/ecgverse/MainActivity.java"
 echo "== d8 =="
-$D8 --lib "$ANDROID_JAR" --min-api 24 --output "$BUILD/dex" "$BUILD/obj/com/drsafeer/ecgverse/"*.class
+$D8 --lib "$ANDROID_JAR" --min-api 24 --output "$BUILD/dex" "$BUILD/obj/com/talhapasha/ecgverse/"*.class
 ls -lh "$BUILD/dex/"
 echo "== add dex =="
 cd "$BUILD/dex" && zip -q "$BUILD/app.unaligned.apk" classes.dex && cd "$PROJ"
@@ -42,7 +42,7 @@ echo "== zipalign =="
 $ZIPALIGN -f -p 4 "$BUILD/app.unaligned.apk" "$PROJ/ECGverse.apk"
 echo "== keystore =="
 if [ ! -f "$PROJ/debug.keystore" ]; then
-  keytool -genkeypair -v -keystore "$PROJ/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Dr Safeer, OU=ECGverse, O=Dr Safeer Hussain Pasha, C=PK" 2>&1 | tail -3
+  keytool -genkeypair -v -keystore "$PROJ/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Talha Pasha, OU=ECGverse, O=Talha Pasha, C=PK" 2>&1 | tail -3
 fi
 echo "== sign =="
 $APKSIGNER sign --ks "$PROJ/debug.keystore" --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out "$PROJ/ECGverse-signed.apk" "$PROJ/ECGverse.apk"

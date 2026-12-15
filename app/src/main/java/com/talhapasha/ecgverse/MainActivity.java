@@ -1,4 +1,4 @@
-package com.drsafeer.ecgverse;
+package com.talhapasha.ecgverse;
 
 import android.app.Activity;
 import android.content.Intent;

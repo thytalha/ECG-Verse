@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.3
 
-- Split the single-file web app into `index.html`, `style.css`, `data.js`
-  and `app.js` (no behaviour change)
+- Credit updated to Talha Pasha throughout the app, README and footer
+- Android package renamed to `com.talhapasha.ecgverse`
+- Web app split into `index.html`, `style.css`, `data.js` and `app.js`
+  (no behaviour change)
 
 ## 1.0 — first Android release
 
